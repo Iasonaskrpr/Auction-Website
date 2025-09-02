@@ -7,14 +7,12 @@ import { SignInDto,SignUpDto } from "./dto";
 export class AuthController {
     constructor(private authService: AuthService) {}
     @Post('/signin')
-    signin(){
-        return "Signed in"
-        //this.authService.signin(dto);
+    signin(@Body() dto: SignInDto){
+        return this.authService.signin(dto);
     }
     @Post('/signup')
-    signup(){
-        return "Signed up"
-        //this.authService.signup(dto);
+    signup(@Body() dto: SignUpDto){
+        return this.authService.signup(dto);
     }
     // @Post('/logout')
     // logout(@Body() dto: LogoutDto){
