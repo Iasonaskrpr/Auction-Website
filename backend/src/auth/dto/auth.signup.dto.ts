@@ -32,4 +32,7 @@ export class SignUpDto{
     @IsPhoneForCountry()
     phone: string
     
+    
+
+
 }
