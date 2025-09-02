@@ -1,0 +1,29 @@
+
+import { registerDecorator, ValidationOptions, ValidatorConstraint, ValidatorConstraintInterface } from 'class-validator';
+
+@ValidatorConstraint({ async: false })
+export class IsPasswordConstraint implements ValidatorConstraintInterface {
+  validate(password: string) {
+    if (!password) return false;
+
+    // Your existing regex:
+    const regex = /^(?=.*[A-Z])(?=.*\d)[\x21-\x7E]{8,20}$/;
+    return regex.test(password);
+  }
+
+  defaultMessage() {
+    return 'Password must be 8-20 characters, include at least one uppercase letter, one number, and only printable ASCII characters';
+  }
+}
+
+export function IsPassword(validationOptions?: ValidationOptions) {
+  return function (object: Object, propertyName: string) {
+    registerDecorator({
+      target: object.constructor,
+      propertyName: propertyName,
+      options: validationOptions,
+      constraints: [],
+      validator: IsPasswordConstraint,
+    });
+  };
+}

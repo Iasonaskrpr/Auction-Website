@@ -1,0 +1,105 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Looking for ways to speed up your queries, or scale easily with your serverless or edge functions?
+// Try Prisma Accelerate: https://pris.ly/cli/accelerate-init
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+enum GlobalRole {
+  USER
+  ADMIN
+}
+//Add more categories 
+enum category {
+  Shoes 
+  Houses
+}
+
+enum ratingType{
+  Seller
+  Buyer
+}
+
+enum ListingRole {
+  GUEST
+  BIDDER
+  AUCTIONER
+}
+model user {  
+  username String @id
+  createdAt DateTime @default(now())
+  updateAt DateTime @updatedAt
+
+  email String @unique
+  hash String
+  isVerified Boolean @default(false)
+  role Role @default(USER)
+  SellerRating Float @default(0.0)
+  SellerNumberOfRatings Int @default(0)
+  BuyerRating Float @default(0.0)
+  BuyerNumberOfRatings Int @default(0)
+  SellerRatings Rating[]?
+  BuyerRatings Rating[]?
+  info UserInfo
+}
+
+model Rating {
+  id Int @id @default(autoincrement())
+  createdAt DateTime @default(now())
+  score Int
+  raterId   Int
+  rater     User    @relation("GivenRatings", fields: [raterId], references: [id])
+  rateeId   Int
+  ratee     User    @relation("ReceivedRatings", fields: [rateeId], references: [id])
+  type ratingType 
+}
+
+model UserInfo {
+  username String @id
+  FirstName String
+  LastName String 
+  MiddleName String?
+  Phone String
+  Address String
+  AFM String 
+  Country String
+  Postcode String
+
+  user     User     @relation(fields: [username], references: [username])
+}
+model Auction {
+  // Add location
+  ItemID @id @default(autoincrement())
+  
+  Name String
+  createdAt DateTime @default(now())
+  updateAt DateTime @updatedAt
+  startedAt DateTime?
+  endsAt DateTime?
+  category Category[]
+  Currently Decimal
+  Buy_Price Decimal
+  First_Bid Decimal
+  Number_of_Bids Int @default(0)
+  Bids Bid[]
+  Description String
+  auctionerId String
+  auctioner User @relation(fields: [auctionerId],references: [username])
+}
+
+model Bid {
+  BidId @id @default(autoincrement())
+  Time DateTime @default(now())
+  UserID String 
+  Amount Decimal 
+  Rating Float
+  // GeolocationInfo Location What do we do with this?????
+  bidder User @relation(fields: [UserID], references: [username])
+}
