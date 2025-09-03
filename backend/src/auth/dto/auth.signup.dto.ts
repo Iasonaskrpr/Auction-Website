@@ -1,5 +1,5 @@
-import { IsNotEmpty, IsString,Matches,Length, IsEmail, IsOptional} from "class-validator";
-import { IsCountry, IsPassword, IsUsername } from "../decorators";
+import { IsNotEmpty, IsString,Matches,Length, IsEmail, IsOptional, IsAlpha} from "class-validator";
+import { IsCountry, IsPassword, IsUsername, IsValidPostCode } from "../decorators";
 import { IsPhoneForCountry } from "../decorators/is-phonenumber.decorator";
 export class SignUpDto{
     @IsString()
@@ -15,14 +15,17 @@ export class SignUpDto{
     @IsEmail()
     email: string
 
+    @IsAlpha('en-US')
     @IsNotEmpty()
-    first_name: string
+    FirstName: string
 
+    @IsAlpha('en-US')
     @IsNotEmpty()
-    last_name: string
+    LastName: string
 
+    @IsAlpha('en-US')
     @IsOptional()
-    middle_name: string
+    MiddleName: string
     
     @IsCountry()
     @IsNotEmpty()
@@ -32,7 +35,16 @@ export class SignUpDto{
     @IsPhoneForCountry()
     phone: string
     
+    @IsNotEmpty()
+    @IsString()
+    AFM: string
+
+    @IsNotEmpty()
+    @IsString()
+    Address: string
+
+    @IsString()
+    @IsValidPostCode()
+    PostCode: string
     
-
-
 }

@@ -5,9 +5,14 @@ countries.registerLocale(require('i18n-iso-countries/langs/en.json'));
 
 @ValidatorConstraint({ async: false })
 export class IsCountryConstraint implements ValidatorConstraintInterface {
-  validate(countryCode: string) {
-    if (!countryCode) return false;
-    return countries.isValid(countryCode.toUpperCase());
+  validate(value: string) {
+    if (!value) return false;
+
+    let countryCode = value;
+
+    console.log(countryCode)
+
+    return countries.isValid(countryCode);
   }
 
   defaultMessage() {
@@ -19,7 +24,7 @@ export function IsCountry(validationOptions?: ValidationOptions) {
   return function (object: Object, propertyName: string) {
     registerDecorator({
       target: object.constructor,
-      propertyName: propertyName,
+      propertyName,
       options: validationOptions,
       constraints: [],
       validator: IsCountryConstraint,

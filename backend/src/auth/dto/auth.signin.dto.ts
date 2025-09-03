@@ -1,11 +1,11 @@
 import { IsNotEmpty, IsString} from "class-validator";
-import { IsPassword, IsUsername } from "../decorators";
+import { IsPassword, IsUsernameOrEmail } from "../decorators";
 
 export class SignInDto{
     @IsString()
     @IsNotEmpty()
-    @IsUsername()
-    username: string;
+    @IsUsernameOrEmail()
+    identifier: string;
 
     @IsNotEmpty()
     @IsPassword()

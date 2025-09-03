@@ -1,9 +1,3 @@
-// This is your Prisma schema file,
-// learn more about it in the docs: https://pris.ly/d/prisma-schema
-
-// Looking for ways to speed up your queries, or scale easily with your serverless or edge functions?
-// Try Prisma Accelerate: https://pris.ly/cli/accelerate-init
-
 generator client {
   provider = "prisma-client-js"
 }
@@ -12,12 +6,96 @@ datasource db {
   provider = "postgresql"
   url      = env("DATABASE_URL")
 }
+
+model User {
+  username           String         @id
+  hashedRt           String?
+  createdAt          DateTime       @default(now())
+  updateAt           DateTime       @updatedAt
+  email              String         @unique
+  hash               String
+  isVerified         Boolean        @default(false)
+  role               GlobalRole     @default(USER)
+  SRating            Float          @default(0.0)
+  SNumberOfRatings   Int            @default(0)
+  BRating            Float          @default(0.0)
+  BNumberOfRatings   Int            @default(0)
+  auctions           Auction[]      @relation("UserAuctions")
+  bids               Bid[]          @relation("UserBids")
+  BuyerRatings       BuyerRating[]  @relation("UserBuyerRatings")
+  BuyerGivenRatings  BuyerRating[]  @relation("BuyerGivenRatings")
+  SellerRatings      SellerRating[] @relation("UserSellerRatings")
+  SellerGivenRatings SellerRating[] @relation("SellerGivenRatings")
+  info               UserInfo?
+}
+
+model SellerRating {
+  id        Int        @id @default(autoincrement())
+  createdAt DateTime   @default(now())
+  score     Int
+  raterId   String
+  rateeId   String
+  type      ratingType
+  ratee     User       @relation("UserSellerRatings", fields: [rateeId], references: [username])
+  rater     User       @relation("SellerGivenRatings", fields: [raterId], references: [username])
+}
+
+model BuyerRating {
+  id        Int        @id @default(autoincrement())
+  createdAt DateTime   @default(now())
+  score     Int
+  raterId   String
+  rateeId   String
+  type      ratingType
+  ratee     User       @relation("UserBuyerRatings", fields: [rateeId], references: [username])
+  rater     User       @relation("BuyerGivenRatings", fields: [raterId], references: [username])
+}
+
+model UserInfo {
+  username   String  @id
+  FirstName  String
+  LastName   String
+  MiddleName String?
+  Phone      String
+  Address    String
+  AFM        String
+  Country    String
+  Postcode   String
+  user       User    @relation(fields: [username], references: [username])
+}
+
+model Auction {
+  ItemID         Int       @id @default(autoincrement())
+  Name           String
+  createdAt      DateTime  @default(now())
+  updateAt       DateTime  @updatedAt
+  startedAt      DateTime?
+  endsAt         DateTime?
+  Currently      Decimal
+  Buy_Price      Decimal
+  First_Bid      Decimal
+  Number_of_Bids Int       @default(0)
+  Description    String
+  auctionerId    String
+  auctioner      User      @relation("UserAuctions", fields: [auctionerId], references: [username])
+  Bids           Bid[]     @relation("AuctionBids")
+}
+
+model Bid {
+  BidId     Int      @id @default(autoincrement())
+  Time      DateTime @default(now())
+  UserID    String
+  Amount    Decimal
+  Rating    Float
+  auctionId Int
+  bidder    User     @relation("UserBids", fields: [UserID], references: [username])
+  auction   Auction  @relation("AuctionBids", fields: [auctionId], references: [ItemID])
+}
+
 enum GlobalRole {
   USER
   ADMIN
 }
-//Add categories 
-
 
 enum ratingType {
   Seller
@@ -28,107 +106,4 @@ enum ListingRole {
   GUEST
   BIDDER
   AUCTIONER
-}
-model User {  
-  username String @id
-  createdAt DateTime @default(now())
-  updateAt DateTime @updatedAt
-
-  email String @unique
-  hash String
-  isVerified Boolean @default(false)
-  role GlobalRole @default(USER)
-
-  SRating Float @default(0.0)
-  SNumberOfRatings Int @default(0)
-  BRating Float @default(0.0)
-  BNumberOfRatings Int @default(0)
-
-  // Ως ratee
-  SellerRatings SellerRating[] @relation("UserSellerRatings")
-  BuyerRatings  BuyerRating[]  @relation("UserBuyerRatings")
-
-  // Ως rater
-  SellerGivenRatings SellerRating[] @relation("SellerGivenRatings")
-  BuyerGivenRatings  BuyerRating[]  @relation("BuyerGivenRatings")
-
-  auctions Auction[] @relation("UserAuctions")
-  bids     Bid[]     @relation("UserBids")
-
-  info UserInfo?
-}
-
-model SellerRating {
-  id        Int      @id @default(autoincrement())
-  createdAt DateTime @default(now())
-  score     Int
-
-  raterId String
-  rater   User @relation("SellerGivenRatings", fields: [raterId], references: [username])
-
-  rateeId String
-  ratee   User @relation("UserSellerRatings", fields: [rateeId], references: [username])
-
-  type ratingType 
-}
-
-model BuyerRating {
-  id        Int      @id @default(autoincrement())
-  createdAt DateTime @default(now())
-  score     Int
-
-  raterId String
-  rater   User @relation("BuyerGivenRatings", fields: [raterId], references: [username])
-
-  rateeId String
-  ratee   User @relation("UserBuyerRatings", fields: [rateeId], references: [username])
-
-  type ratingType 
-}
-
-model UserInfo {
-  username String @id
-  FirstName String
-  LastName String 
-  MiddleName String?
-  Phone String
-  Address String
-  AFM String 
-  Country String
-  Postcode String
-
-  user User @relation(fields: [username], references: [username])
-}
-
-model Auction {
-  ItemID Int @id @default(autoincrement())
-
-  Name String
-  createdAt DateTime @default(now())
-  updateAt DateTime @updatedAt
-  startedAt DateTime?
-  endsAt DateTime?
-  Currently Decimal
-  Buy_Price Decimal
-  First_Bid Decimal
-  Number_of_Bids Int @default(0)
-
-  Bids Bid[] @relation("AuctionBids")
-
-  Description String
-  auctionerId String
-  auctioner   User @relation("UserAuctions", fields: [auctionerId], references: [username])
-}
-
-model Bid {
-  BidId Int @id @default(autoincrement())
-  Time DateTime @default(now())
-  UserID String 
-  Amount Decimal 
-  Rating Float
-
-  bidder User    @relation("UserBids", fields: [UserID], references: [username])
-
-  auctionId Int
-  auction   Auction @relation("AuctionBids", fields: [auctionId], references: [ItemID])
 }

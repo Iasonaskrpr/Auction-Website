@@ -1,20 +1,34 @@
 import { NestFactory } from '@nestjs/core';
 import { AppModule } from './app.module';
+import cookieParser from 'cookie-parser'; 
 import { ValidationPipe } from '@nestjs/common';
 import * as fs from 'fs';
+import { AtGuard } from './common/guards';
 
 async function bootstrap() {
   const httpsOptions = {
-    key: fs.readFileSync('certs/server.key'),
-    cert: fs.readFileSync('certs/server.cert'),
+    key: fs.readFileSync('cert/localhost.key'),
+    cert: fs.readFileSync('cert/localhost.crt'),
   };
+
   const app = await NestFactory.create(AppModule, {
     httpsOptions,
   });
-  app.useGlobalPipes(new ValidationPipe({
-    whitelist: true,
-  }));
-  app.setGlobalPrefix("api");
+
+  app.useGlobalPipes(
+    new ValidationPipe({
+      whitelist: true,
+    }),
+  );
+
+  app.use(cookieParser());
+  app.enableCors({
+    origin: 'http://localhost:3000', // frontend URL
+    credentials: true,               // allow cookies
+  });
+
+  app.setGlobalPrefix('api');
+
   await app.listen(3333);
 }
 bootstrap();
