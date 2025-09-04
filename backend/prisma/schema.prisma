@@ -47,7 +47,7 @@ model BuyerRating {
   raterId   String
   rateeId   String
   type      ratingType
-  ratee     User       @relation("UserBuyerRatings", fields: [rateeId], references: [username])
+  ratee     User       @relation("UserBuyerRatings", fields: [rateeId], references: [username] )
   rater     User       @relation("BuyerGivenRatings", fields: [raterId], references: [username])
 }
 
@@ -61,7 +61,7 @@ model UserInfo {
   AFM        String
   Country    String
   Postcode   String
-  user       User    @relation(fields: [username], references: [username])
+  user       User    @relation(fields: [username], references: [username], onDelete: Cascade)
 }
 
 model Auction {
@@ -77,7 +77,7 @@ model Auction {
   Number_of_Bids Int       @default(0)
   Description    String
   auctionerId    String
-  auctioner      User      @relation("UserAuctions", fields: [auctionerId], references: [username])
+  auctioner      User      @relation("UserAuctions", fields: [auctionerId], references: [username], onDelete: Cascade)
   Bids           Bid[]     @relation("AuctionBids")
 }
 
@@ -88,8 +88,8 @@ model Bid {
   Amount    Decimal
   Rating    Float
   auctionId Int
-  bidder    User     @relation("UserBids", fields: [UserID], references: [username])
-  auction   Auction  @relation("AuctionBids", fields: [auctionId], references: [ItemID])
+  bidder    User     @relation("UserBids", fields: [UserID], references: [username], onDelete: Cascade)
+  auction   Auction  @relation("AuctionBids", fields: [auctionId], references: [ItemID], onDelete: Cascade)
 }
 
 enum GlobalRole {

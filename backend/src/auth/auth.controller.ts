@@ -29,8 +29,15 @@ export class AuthController {
     @Public()
     @Post('local/signup')
     @HttpCode(HttpStatus.CREATED)
-    signup(@Body() dto: SignUpDto): Promise<Tokens>{
-        return this.authService.signup(dto);
+    async signup(@Body() dto: SignUpDto, @Res({ passthrough: true }) res: Response){
+        const tokens = await this.authService.signup(dto);
+        res.cookie('refresh_token', tokens.refresh_token, {
+            httpOnly: true,     
+            secure: true,          
+            sameSite: 'strict',   
+            maxAge: 7 * 24 * 60 * 60 * 1000 , // 7 days
+        });
+        return { access_token: tokens.access_token };
     }
 
     @Post('logout')

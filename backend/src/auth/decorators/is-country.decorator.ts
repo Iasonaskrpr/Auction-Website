@@ -10,8 +10,6 @@ export class IsCountryConstraint implements ValidatorConstraintInterface {
 
     let countryCode = value;
 
-    console.log(countryCode)
-
     return countries.isValid(countryCode);
   }
 
