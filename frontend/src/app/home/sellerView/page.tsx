@@ -73,16 +73,21 @@ export default function SellerView() {
             <span>Messages</span>
           </div>
           <button
-            className="px-4 py-2 rounded-lg font-semibold transition"
+            className="px-4 py-2 rounded-lg font-semibold transition cursor-pointer"
             style={{ backgroundColor: colors.oliveLight, color: colors.offWhite }}
-            onClick={() => alert("Switching to Buyer view")}
+            onClick={() => {
+              window.location.href = "/home/buyerView"
+            }}
           >
             Change to Buyer
           </button>
           <button
-            className="px-4 py-2 rounded-lg font-semibold transition"
+            className="px-4 py-2 rounded-lg font-semibold transition cursor-pointer"
             style={{ backgroundColor: colors.blueGray, color: colors.offWhite }}
-            onClick={() => alert("Logging out")}
+            onClick={() => 
+              {
+                window.location.href = "/";
+              }}
           >
             Logout
           </button>
@@ -92,7 +97,7 @@ export default function SellerView() {
       {/* Add Auction Button */}
       <div className="flex justify-center mb-6">
         <button
-          className="px-6 py-3 rounded-lg font-semibold transition"
+          className="px-6 py-3 rounded-lg font-semibold transition cursor-pointer"
           style={{ backgroundColor: colors.oliveDark, color: colors.offWhite }}
           onClick={() => alert("Add New Auction")}
         >
