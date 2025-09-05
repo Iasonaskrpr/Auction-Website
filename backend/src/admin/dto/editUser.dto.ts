@@ -1,9 +1,9 @@
-import { IsAlpha, IsEmail, IsOptional, IsString } from "class-validator"
+import { IsAlpha, IsEmail, IsNotEmpty, IsOptional, IsString } from "class-validator"
 import { IsCountry, IsPhoneForCountry, IsUsername, IsValidPostCode } from "src/auth/decorators"
 
 export class editUserDto{
         @IsString()
-        @IsOptional()
+        @IsNotEmpty()
         @IsUsername()
         username: string
     

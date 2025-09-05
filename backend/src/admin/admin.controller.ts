@@ -50,7 +50,8 @@ export class AdminController {
             message: "Approved " + count.updated + " users"
         }
     }
-    //TODO: EDIT USER ATTRIBUTES 
+
+
     @Patch("approveAll")
     @roles(Roles.ADMIN)
     async approveAllUsers(){
@@ -69,12 +70,12 @@ export class AdminController {
     }
     @Patch("confirmPwdChange")
     @roles(Roles.ADMIN)
-    async confirmPwdChange(dto: AdminOpsDto){
+    async confirmPwdChange(@Body() dto: AdminOpsDto){
         return await this.adminService.confirmPwdChange(dto);
     }
     @Patch("editUser")
     @roles(Roles.ADMIN)
-    async editUser(dto: editUserDto){
+    async editUser(@Body() dto: editUserDto){
         return await this.adminService.editUser(dto);
     }
 }

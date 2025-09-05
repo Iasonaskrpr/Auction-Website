@@ -111,23 +111,29 @@ export class AdminService {
         if(!new_pwd || !new_pwd.newPassword){
             throw new NotFoundException("User was not found or user does not have a new password request");
         }
+        
         // Make sure to logout all users after changing password
-        const result = await this.prisma.user.updateMany({
-            where: {
-                username: dto.user,
-                passwordChange: true
-            },
-            data:{
+        try {
+            const updatedUser = await this.prisma.user.update({
+                where: {
+                username: dto.user, 
+                },
+                data: {
                 passwordChange: false,
                 hash: new_pwd.newPassword,
                 newPassword: null,
-                hashedRt: null
+                hashedRt: null,
+                },
+            });
+
+            } 
+            catch (error) {
+                if( error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2025') {
+                    throw new NotFoundException('No user found with this username or no pending password change',);
+                }
+                throw error;
             }
-        });
-        if (result.count === 0) {
-            throw new NotFoundException('No users found or user does not have a new password request',);
-        }
-        return { message: "Password was changed successfully" };
+            return { message: "Password was changed successfully" };
     }
     async editUser( dto: editUserDto) {
         try {
