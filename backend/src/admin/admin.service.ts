@@ -1,7 +1,8 @@
-import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from 'src/prisma/prisma.service';
-import { deleteUserDto } from './dto';
-import { editUserDto } from './dto';
+import { multipleAdminOpsDto,AdminOpsDto } from './dto';
+import { editUserDto } from './dto/editUser.dto';
+import { Prisma } from '@prisma/client';
 
 @Injectable()
 export class AdminService {
@@ -16,27 +17,28 @@ export class AdminService {
                 email: true,
                 role: true,
                 isVerified: true,
+                passwordChange: true,
                 createdAt: true,
                 updateAt: true,
                 SRating: true,
                 SNumberOfRatings: true,
                 BRating: true,
                 BNumberOfRatings: true,
+                info: true
             },
         });
     }
-    async deleteUsers(dto: deleteUserDto){
+    async deleteUsers(dto: multipleAdminOpsDto){
         const result = await this.prisma.user.deleteMany({
             where:{
                 username:{in: dto.users},
                 role:"USER"
             }
         });
-        return {
-            deletedCount: result.count,
-        }
+        if(result.count == 0) { throw new NotFoundException('No users were able to be deleted',); }
+        return result;
     }
-    async makeUserAdmin(dto: editUserDto){
+    async makeUserAdmin(dto: AdminOpsDto){
         const user = await this.prisma.user.findUnique({ where: { username: dto.user } });
         if(!user) throw new NotFoundException('User not found');
 
@@ -47,7 +49,7 @@ export class AdminService {
             });
         return {message: `Sucessfully made ${dto.user} an ADMIN`}
     }
-    async approveUsers(dto: deleteUserDto){
+    async approveUsers(dto: multipleAdminOpsDto){
         const result = await this.prisma.user.updateMany({
             where: {
                 username: { in: dto.users },
@@ -61,5 +63,109 @@ export class AdminService {
             throw new NotFoundException('No users found or all users were already verified',);
         }
         return { updated: result.count };
+    }
+    async approveAllUsers(){
+        const result = await this.prisma.user.updateMany({
+            where:{
+                isVerified: false
+            },
+            data:{
+                isVerified: true
+            }
+        })
+        if (result.count == 0){
+            throw new BadRequestException(`No users were able to be verified`);
+        }
+        return null;
+    }
+    async getUnverifiedUsers(){
+        return await this.prisma.user.findMany({
+            where:{
+                isVerified: false
+            },
+            select: {
+                username: true,
+                email: true,
+                role: true,
+                isVerified: true,
+                passwordChange: true,
+                createdAt: true,
+                updateAt: true,
+                SRating: true,
+                SNumberOfRatings: true,
+                BRating: true,
+                BNumberOfRatings: true,
+                info: true
+            },
+        })
+    }
+    async confirmPwdChange(dto: AdminOpsDto){
+        const new_pwd = await this.prisma.user.findUnique({
+            where: {
+                username:dto.user
+            },
+            select:{
+                newPassword: true
+            }
+        })
+        if(!new_pwd || !new_pwd.newPassword){
+            throw new NotFoundException("User was not found or user does not have a new password request");
+        }
+        // Make sure to logout all users after changing password
+        const result = await this.prisma.user.updateMany({
+            where: {
+                username: dto.user,
+                passwordChange: true
+            },
+            data:{
+                passwordChange: false,
+                hash: new_pwd.newPassword,
+                newPassword: null,
+                hashedRt: null
+            }
+        });
+        if (result.count === 0) {
+            throw new NotFoundException('No users found or user does not have a new password request',);
+        }
+        return { message: "Password was changed successfully" };
+    }
+    async editUser( dto: editUserDto) {
+        try {
+            await this.prisma.user.update({
+                where: { username: dto.username },
+                data: {
+                email: dto.email, 
+                info: dto.FirstName || dto.LastName || dto.MiddleName || dto.phone || dto.Address || dto.AFM || dto.Country || dto.PostCode
+                    ? {
+                        update: {
+                        FirstName: dto.FirstName,
+                        LastName: dto.LastName,
+                        MiddleName: dto.MiddleName,
+                        Phone: dto.phone,
+                        Address: dto.Address,
+                        AFM: dto.AFM,
+                        Country: dto.Country,
+                        Postcode: dto.PostCode,
+                        },
+                    }
+                    : undefined,
+                },
+                include: { info: true },
+            });
+
+            return {message: "Updated user successfully"};
+        } 
+        catch (error) {
+            if ( error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002' ) {
+                
+                throw new ConflictException('Email already exists');
+            }
+            if ( error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2025' ) {
+                
+                throw new NotFoundException(`User with username ${dto.username} not found`);
+            }
+
+            throw error;
+        }
     }
 }

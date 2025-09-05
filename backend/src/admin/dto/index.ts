@@ -1,2 +1,2 @@
-export * from "./deleteUser.dto"
-export * from "./editUser.dto"
+export * from "./multipleAdminOps.dto"
+export * from "./adminOps.dto"

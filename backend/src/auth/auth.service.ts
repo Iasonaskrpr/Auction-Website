@@ -1,4 +1,4 @@
-import { ForbiddenException, Injectable } from '@nestjs/common';
+import { ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import { SignInDto, SignUpDto } from './dto';
 import { PrismaService } from 'src/prisma/prisma.service';
 import { ConfigService } from '@nestjs/config';
@@ -144,5 +144,39 @@ export class AuthService {
         const tokens = await this.signToken(user.username,user.email,user.isVerified,user.role);
         await this.updateRt(user.username,tokens.refresh_token);
         return tokens;
+    }
+    async forgotPassword(dto: SignInDto){
+        const newPwHash = await argon.hash(dto.password);
+        try {
+            await this.prisma.user.update({
+                where: { username: dto.identifier },
+                data: {
+                    passwordChange: true,
+                    newPassword: newPwHash,
+                },
+            });
+            return {message:"Password change is pending approval by an admin"}
+        } 
+        catch (error) {
+            if (error instanceof this.prisma.PrismaClientKnownRequestError && error.code === 'P2025' ) {
+                try {
+                    await this.prisma.user.update({
+                    where: { email: dto.identifier },
+                    data: {
+                        passwordChange: true,
+                        newPassword: newPwHash,
+                    },
+                    });
+                    return {message:"Password change is pending approval by an admin"}
+                } 
+                catch (err) {
+                    if (err instanceof this.prisma.PrismaClientKnownRequestError && err.code === 'P2025') {
+                        throw new NotFoundException(`User with identifier ${dto.identifier} not found`,);
+                    }
+                    throw err;
+                }
+            }
+            throw error;
+        }
     }
 }

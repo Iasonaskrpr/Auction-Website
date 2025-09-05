@@ -2,7 +2,8 @@ import { Body, Controller, Delete, Get, Patch, UseGuards } from '@nestjs/common'
 import { RolesGuard } from 'src/common/guards';
 import { roles, Roles } from 'src/common/roles';
 import { AdminService } from './admin.service';
-import { deleteUserDto, editUserDto } from './dto';
+import { multipleAdminOpsDto,AdminOpsDto } from './dto';
+import { editUserDto } from './dto/editUser.dto';
 
 
 @Controller('admin')
@@ -16,31 +17,29 @@ export class AdminController {
     }
     @Delete("delete")
     @roles(Roles.ADMIN)
-    async deleteUser(@Body() dto: deleteUserDto){
-        const count = await this.adminService.deleteUsers(dto);
-        if(count.deletedCount == 0){
-            return count; //Will have error message inside if it fails
-        }
-        else if(count.deletedCount == 1){
+    async deleteUser(@Body() dto: multipleAdminOpsDto){
+        const response = await this.adminService.deleteUsers(dto);
+        if(!response.count) return response;
+        else if(response.count == 1){
             return {
-                message: "Approved user"
+                message: "Deleted user"
             }
         }
         return {
-            message: "Approved " + count.deletedCount + " users"
+            message: "Deleted " + response.count + " users"
         }
     }
     @Patch("makeAdmin")
     @roles(Roles.ADMIN)
-    async makeAdmin(@Body() dto: editUserDto){
+    async makeAdmin(@Body() dto: AdminOpsDto){
         return this.adminService.makeUserAdmin(dto);
     }
     @Patch("approveUser")
     @roles(Roles.ADMIN)
-    async approveUsers(@Body() dto:deleteUserDto){
+    async approveUsers(@Body() dto:multipleAdminOpsDto){
         const count = await this.adminService.approveUsers(dto);
-        if(count.updated == 0){
-            return count; //Will have error message inside if it fails
+        if(!count.updated){
+            return count; 
         }
         else if(count.updated == 1){
             return {
@@ -51,6 +50,31 @@ export class AdminController {
             message: "Approved " + count.updated + " users"
         }
     }
-    //TODO: GET ALL UNVERIFIED USERS AND EDIT USER ATTRIBUTES
-
+    //TODO: EDIT USER ATTRIBUTES 
+    @Patch("approveAll")
+    @roles(Roles.ADMIN)
+    async approveAllUsers(){
+        const result = await this.adminService.approveAllUsers();
+        if(result){
+            return result;
+        }
+        return {
+            message: "All users have been approved"
+        }
+    }
+    @Get("getUnverifiedUsers")
+    @roles(Roles.ADMIN)
+    async getUnverifiedUsers(){
+        return await this.adminService.getUnverifiedUsers();
+    }
+    @Patch("confirmPwdChange")
+    @roles(Roles.ADMIN)
+    async confirmPwdChange(dto: AdminOpsDto){
+        return await this.adminService.confirmPwdChange(dto);
+    }
+    @Patch("editUser")
+    @roles(Roles.ADMIN)
+    async editUser(dto: editUserDto){
+        return await this.adminService.editUser(dto);
+    }
 }

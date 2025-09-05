@@ -1,4 +1,4 @@
-import { Body, Controller, HttpCode, HttpStatus, Post, Req, Res, UnauthorizedException, UseGuards } from "@nestjs/common";
+import { Body, Controller, HttpCode, HttpStatus, Patch, Post, Req, Res, UnauthorizedException, UseGuards } from "@nestjs/common";
 import type { Request, Response } from "express";
 import { AuthService } from "./auth.service";
 import { SignInDto,SignUpDto } from "./dto";
@@ -39,7 +39,16 @@ export class AuthController {
         });
         return { access_token: tokens.access_token };
     }
-
+    @Public()
+    @Patch('local/forgot')
+    @HttpCode(HttpStatus.OK)
+    async forgotPassword(@Body() dto : SignInDto){
+        /* A password change will have to be approved by an admin to make sure the password change was not done malisciously,
+           ideally we would want to send an email to confirm the identity of the user which is standard in most websites 
+           and not have to wait for an admin to see it,
+           but in this project we don't have the ability to send emails to users, so this approach will have to do.  */
+        return await this.authService.forgotPassword(dto);
+    }
     @Post('logout')
     @HttpCode(HttpStatus.OK)
     async logout(@GetCurrentUser('sub') user: string, @Res({ passthrough: true }) res: Response){

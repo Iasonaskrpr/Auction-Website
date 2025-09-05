@@ -14,6 +14,8 @@ model User {
   updateAt           DateTime       @updatedAt
   email              String         @unique
   hash               String
+  passwordChange     Boolean        @default(false)
+  newPassword        String?
   isVerified         Boolean        @default(false)
   role               GlobalRole     @default(USER)
   SRating            Float          @default(0.0)

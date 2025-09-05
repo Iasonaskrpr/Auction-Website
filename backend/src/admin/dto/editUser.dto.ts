@@ -1,8 +1,46 @@
-import { IsNotEmpty } from "class-validator";
-import { IsUsername } from "src/auth/decorators";
+import { IsAlpha, IsEmail, IsOptional, IsString } from "class-validator"
+import { IsCountry, IsPhoneForCountry, IsUsername, IsValidPostCode } from "src/auth/decorators"
 
 export class editUserDto{
-    @IsNotEmpty()
-    @IsUsername()
-    user: string;
+        @IsString()
+        @IsOptional()
+        @IsUsername()
+        username: string
+    
+        @IsOptional()
+        @IsEmail()
+        email: string
+    
+        @IsAlpha('en-US')
+        @IsOptional()
+        FirstName: string
+    
+        @IsAlpha('en-US')
+        @IsOptional()
+        LastName: string
+    
+        @IsAlpha('en-US')
+        @IsOptional()
+        MiddleName: string
+        
+        @IsCountry()
+        @IsOptional()
+        Country: string
+        
+        @IsOptional()
+        @IsPhoneForCountry()
+        phone: string
+        
+        @IsOptional()
+        @IsString()
+        AFM: string
+    
+        @IsOptional()
+        @IsString()
+        Address: string
+    
+        @IsString()
+        @IsOptional()
+        @IsValidPostCode()
+        PostCode: string
 }
