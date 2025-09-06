@@ -7,10 +7,12 @@ import { AuthModule } from './auth/auth.module';
 import { APP_GUARD } from '@nestjs/core';
 import { AtGuard } from './common/guards';
 import { AdminModule } from './admin/admin.module';
+import { AuctionModule } from './auction/auction.module';
+import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
 
 @Module({
-  imports: [PrismaModule, AuthModule, ConfigModule.forRoot({ isGlobal: true }), AdminModule],
+  imports: [PrismaModule, AuthModule, ConfigModule.forRoot({ isGlobal: true }), AdminModule, AuctionModule,ThrottlerModule.forRoot([{ttl: 60000,limit: 50, }])],
   controllers: [AppController],
-  providers: [AppService,{provide:APP_GUARD,useClass: AtGuard}],
+  providers: [AppService,{provide:APP_GUARD,useClass: AtGuard},ThrottlerGuard],
 })
 export class AppModule {}

@@ -3,6 +3,7 @@ import { PrismaService } from 'src/prisma/prisma.service';
 import { multipleAdminOpsDto,AdminOpsDto } from './dto';
 import { editUserDto } from './dto/editUser.dto';
 import { Prisma } from '@prisma/client';
+import { PrismaClientKnownRequestError } from '@prisma/client/runtime/binary';
 
 @Injectable()
 export class AdminService {
@@ -128,7 +129,7 @@ export class AdminService {
 
             } 
             catch (error) {
-                if( error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2025') {
+                if( error instanceof PrismaClientKnownRequestError && error.code === 'P2025') {
                     throw new NotFoundException('No user found with this username or no pending password change',);
                 }
                 throw error;
@@ -162,11 +163,11 @@ export class AdminService {
             return {message: "Updated user successfully"};
         } 
         catch (error) {
-            if ( error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002' ) {
+            if ( error instanceof PrismaClientKnownRequestError && error.code === 'P2002' ) {
                 
                 throw new ConflictException('Email already exists');
             }
-            if ( error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2025' ) {
+            if ( error instanceof PrismaClientKnownRequestError && error.code === 'P2025' ) {
                 
                 throw new NotFoundException(`User with username ${dto.username} not found`);
             }

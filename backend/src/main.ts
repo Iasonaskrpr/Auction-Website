@@ -4,6 +4,7 @@ import cookieParser from 'cookie-parser';
 import { ValidationPipe } from '@nestjs/common';
 import * as fs from 'fs';
 import { AtGuard } from './common/guards';
+import { ThrottlerGuard } from '@nestjs/throttler';
 
 async function bootstrap() {
   const httpsOptions = {
@@ -20,7 +21,7 @@ async function bootstrap() {
       whitelist: true,
     }),
   );
-
+  app.useGlobalGuards(app.get(ThrottlerGuard));
   app.use(cookieParser());
   app.enableCors({
     origin: 'http://localhost:3000', // frontend URL

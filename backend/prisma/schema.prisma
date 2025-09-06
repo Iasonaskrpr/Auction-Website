@@ -73,9 +73,11 @@ model Auction {
   updateAt       DateTime  @updatedAt
   startedAt      DateTime?
   endsAt         DateTime?
-  Currently      Decimal
+  Currently      Decimal?
   Buy_Price      Decimal
   First_Bid      Decimal
+  lat            Float
+  lon            Float
   Number_of_Bids Int       @default(0)
   Description    String
   auctionerId    String
