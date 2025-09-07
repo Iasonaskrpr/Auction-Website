@@ -1,5 +1,6 @@
-import {  IsLatitude, IsLongitude, IsNotEmpty,  IsString, Min } from "class-validator";
+import {  IsEnum, IsLatitude, IsLongitude, IsNotEmpty,  IsOptional,  IsString, Min } from "class-validator";
 import { IsLessThan } from "../decorators";
+import { Category } from '@prisma/client';
 import { Type } from "class-transformer";
 
 export class createAuctionDto {
@@ -31,4 +32,8 @@ export class createAuctionDto {
     @IsNotEmpty()
     @IsString()
     Description: string;
+
+    @IsOptional()
+    @IsEnum(Category)
+    category: Category;
 }

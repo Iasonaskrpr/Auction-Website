@@ -4,9 +4,8 @@ import { IsLessThan } from "../decorators";
 
 export class editAuctionDto {
     @IsNotEmpty()
-    @Type(() => Number) 
-    @Min(0, { message: 'Id can\'t be negative' })
-    itemId: number;
+    @IsString()
+    itemId: string;
 
     @IsOptional()
     @IsString()

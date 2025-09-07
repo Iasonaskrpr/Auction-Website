@@ -1,11 +1,10 @@
 import { Type } from "class-transformer";
-import { IsDate, IsNotEmpty, IsOptional, Min } from "class-validator";
+import { IsDate, IsNotEmpty, IsOptional, IsString, Min } from "class-validator";
 
 export class startAuctionDto{
     @IsNotEmpty()
-    @Type(() => Number) 
-    @Min(0, { message: 'Id can\'t be negative' })
-    itemId: number;
+    @IsString()
+    itemId: string;
 
     @IsDate()
     @Type(() => Date)   

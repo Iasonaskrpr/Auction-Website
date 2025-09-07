@@ -167,10 +167,7 @@ export class AuctionService {
             return {message: "Deleted auction " + deleted.Name}
         });
     }
-    async getAuction(auctionId: number){
-        if(auctionId < 0){
-            throw new BadRequestException("Id cannot be negative");
-        }
+    async getAuction(auctionId: string){
         const result = await this.prisma.auction.findUnique({
             where:{
                 ItemID: auctionId

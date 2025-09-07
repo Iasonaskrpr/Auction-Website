@@ -67,7 +67,7 @@ model UserInfo {
 }
 
 model Auction {
-  ItemID         Int       @id @default(autoincrement())
+  ItemID         String       @id  @default(uuid())
   Name           String
   createdAt      DateTime  @default(now())
   updateAt       DateTime  @updatedAt
@@ -79,6 +79,7 @@ model Auction {
   lat            Float
   lon            Float
   Number_of_Bids Int       @default(0)
+  category       Category  @default(OTHER)
   Description    String
   auctionerId    String
   auctioner      User      @relation("UserAuctions", fields: [auctionerId], references: [username], onDelete: Cascade)
@@ -92,7 +93,7 @@ model Bid {
   UserID    String
   Amount    Decimal
   Rating    Float
-  auctionId Int
+  auctionId String
   bidder    User     @relation("UserBids", fields: [UserID], references: [username], onDelete: Cascade)
   auction   Auction  @relation("AuctionBids", fields: [auctionId], references: [ItemID], onDelete: Cascade)
 }
@@ -111,4 +112,12 @@ enum ListingRole {
   GUEST
   BIDDER
   AUCTIONER
+}
+
+enum Category {
+  ELECTRONICS
+  BOOKS
+  COLLECTIBLES
+  FASHION
+  OTHER
 }

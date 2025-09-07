@@ -27,9 +27,12 @@ export class AuctionController {
 
     @Public()
     @Get(":auctionId")
-    async getAuction(@Param('auctionId') auctionId: number){
-        auctionId = Number(auctionId);
+    async getAuction(@Param('auctionId') auctionId: string){
         return await this.auctionService.getAuction(auctionId);
     }
+    @Public()
+    @Get("/category:categoryName")
+    async getAuctionsByCategory(@Param('categoryName') categoryName: string){
 
+    }
 }
