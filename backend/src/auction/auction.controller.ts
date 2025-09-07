@@ -35,13 +35,14 @@ export class AuctionController {
         return await this.auctionService.getAuction(auctionId);
     }
     @Public()
-    @Get("category/:categoryName")
-    async getAuctionsByCategory(@Param('categoryName') categoryName: string){
+    @Get("category")
+    async getAuctionsByCategory(@Query('category') categoryName: string){
         if(!this.isValidCategory(categoryName)){
             throw new BadRequestException("Category does not exist")
         }
         return await this.auctionService.getAuctionsByCategory(categoryName);
     }
+    // EDIT THIS TO ACCEPT CATEGORIES LOCATION ETC.
     @Public()
     @Get("search")
     async searchForAuctions(@Query('q') search: string){
