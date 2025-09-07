@@ -1,9 +1,10 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { createAuctionDto, startAuctionDto } from './dto';
 import { PrismaService } from 'src/prisma/prisma.service';
-import { Auction } from '@prisma/client';
+import { Auction, Category } from '@prisma/client';
 import { editAuctionDto } from './dto/edit-auction.dto';
 import { PrismaClientKnownRequestError } from '@prisma/client/runtime/library';
+import { contains } from 'class-validator';
 
 @Injectable()
 export class AuctionService {
@@ -177,5 +178,22 @@ export class AuctionService {
             throw new NotFoundException("Auction was not found");
         }
         return result;
+    }
+    async getAuctionsByCategory(categoryName: string){
+        return await this.prisma.auction.findMany({
+            where:{
+                category: categoryName as Category,
+            }
+        })
+    }
+    async searchForAuctions(searchQuery: string){
+        return await this.prisma.auction.findMany({
+            where:{
+                OR: [
+                    {Name:{contains: searchQuery, mode: 'insensitive' }},
+                    { Description:{contains: searchQuery, mode: 'insensitive' }}
+                ]
+            }
+        });
     }
 }

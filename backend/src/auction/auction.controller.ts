@@ -1,12 +1,16 @@
-import { Body, Controller, Delete, Get, Param, Patch, Post } from '@nestjs/common';
+import { BadRequestException, Body, Controller, Delete, Get, Param, Patch, Post, Query } from '@nestjs/common';
 import { createAuctionDto, startAuctionDto, editAuctionDto, deleteAuctionDto } from './dto';
 import { AuctionService } from './auction.service';
 import { GetCurrentUser, Public } from 'src/common/decorators';
-
+import { Category } from '@prisma/client';
 
 @Controller('auction')
 export class AuctionController {
     constructor(private auctionService: AuctionService){}
+    // Helper function to validate Prisma enum
+    private isValidCategory(value: string): value is Category {
+        return Object.values(Category).includes(value as Category);
+    }
     @Post("create")
     async createAuction(@Body() dto: createAuctionDto, @GetCurrentUser("sub") userId: string){
         return await this.auctionService.createAuction(dto, userId);
@@ -31,8 +35,16 @@ export class AuctionController {
         return await this.auctionService.getAuction(auctionId);
     }
     @Public()
-    @Get("/category:categoryName")
+    @Get("category/:categoryName")
     async getAuctionsByCategory(@Param('categoryName') categoryName: string){
-
+        if(!this.isValidCategory(categoryName)){
+            throw new BadRequestException("Category does not exist")
+        }
+        return await this.auctionService.getAuctionsByCategory(categoryName);
+    }
+    @Public()
+    @Get("search")
+    async searchForAuctions(@Query('q') search: string){
+        return await this.auctionService.searchForAuctions(search);
     }
 }
