@@ -83,6 +83,7 @@ model Auction {
   auctionerId    String
   auctioner      User      @relation("UserAuctions", fields: [auctionerId], references: [username], onDelete: Cascade)
   Bids           Bid[]     @relation("AuctionBids")
+  @@unique([auctionerId, Name])
 }
 
 model Bid {

@@ -2,9 +2,6 @@ import { Body, Controller, HttpCode, HttpStatus, Patch, Post, Req, Res, Unauthor
 import type { Request, Response } from "express";
 import { AuthService } from "./auth.service";
 import { SignInDto,SignUpDto } from "./dto";
-import { Tokens } from "./types";
-import { AuthGuard } from "@nestjs/passport";
-import { AtGuard } from "src/common/guards/at.guard";
 import { RtGuard } from "src/common/guards/rt.guard";
 import { GetCurrentUser, Public } from "src/common/decorators";
 
