@@ -1,5 +1,5 @@
 import { BadRequestException, Body, Controller, Delete, Get, Param, Patch, Post, Query } from '@nestjs/common';
-import { createAuctionDto, startAuctionDto, editAuctionDto, deleteAuctionDto } from './dto';
+import { createAuctionDto, startAuctionDto, editAuctionDto, deleteAuctionDto, submitBidDto } from './dto';
 import { AuctionService } from './auction.service';
 import { GetCurrentUser, Public } from 'src/common/decorators';
 import { Category } from '@prisma/client';
@@ -34,18 +34,40 @@ export class AuctionController {
     async getAuction(@Param('auctionId') auctionId: string){
         return await this.auctionService.getAuction(auctionId);
     }
-    @Public()
-    @Get("category")
-    async getAuctionsByCategory(@Query('category') categoryName: string){
-        if(!this.isValidCategory(categoryName)){
-            throw new BadRequestException("Category does not exist")
-        }
-        return await this.auctionService.getAuctionsByCategory(categoryName);
-    }
-    // EDIT THIS TO ACCEPT CATEGORIES LOCATION ETC.
+    //May change to just country
     @Public()
     @Get("search")
-    async searchForAuctions(@Query('q') search: string){
-        return await this.auctionService.searchForAuctions(search);
+    async searchForAuctions(
+        @Query('q') q?: string,
+        @Query('category') category?: string,
+        @Query('lat') lat?: number,
+        @Query('lon') lon?: number,
+        @Query('radius') radiusKm?: number,
+        @Query('priceMin') priceMin?: number,
+        @Query('priceMax') priceMax?: number,
+    ) {
+        return await this.auctionService.searchForAuctions({
+            q,
+            category,
+            locationLat: lat,
+            locationLon: lon,
+            radiusKm,
+            priceMin,
+            priceMax,
+        });
+    }       
+    @Patch(":auctionId/Bid")
+    async submitBid(@Param("auctionId") auctionId: string, @GetCurrentUser("sub") userId: string,@Body() dto: submitBidDto){
+        return await this.auctionService.submitBid(auctionId,userId,dto);
+    }
+    @Public()
+    @Get(":auctionId/LastBid")
+    async getLatestBid(@Param("auctionId") auctionId: string){
+        return await this.auctionService.getLatestBid(auctionId);
+    }
+    @Public()
+    @Get(":auctionId/Bids")
+    async getLastNBids(@Param("auctionId") auctionId: string, @Query("n") nBids: string){
+        return await this.auctionService.getLastNBids(auctionId, nBids);
     }
 }

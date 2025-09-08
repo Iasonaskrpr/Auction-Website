@@ -1,4 +1,4 @@
-import { Module } from '@nestjs/common';
+import { MiddlewareConsumer, Module, NestModule, RequestMethod } from '@nestjs/common';
 import { AppController } from './app.controller';
 import { AppService } from './app.service';
 import { ConfigModule } from '@nestjs/config';
@@ -11,10 +11,19 @@ import { AuctionModule } from './auction/auction.module';
 import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
 import { MeModule } from './me/me.module';
 import { UserModule } from './user/user.module';
+import { LoggerMiddleware } from './middleware';
 
 @Module({
   imports: [PrismaModule, AuthModule, ConfigModule.forRoot({ isGlobal: true }), AdminModule, AuctionModule,ThrottlerModule.forRoot([{ttl: 60000,limit: 50, }]), MeModule, UserModule],
   controllers: [AppController],
   providers: [AppService,{provide:APP_GUARD,useClass: AtGuard},ThrottlerGuard],
 })
-export class AppModule {}
+export class AppModule implements NestModule {
+  configure(consumer: MiddlewareConsumer) {
+    consumer
+      .apply(LoggerMiddleware)
+      .forRoutes({ path: 'auction/:auctionId', method: RequestMethod.GET },
+                 { path: 'auction/search', method: RequestMethod.GET }
+      );
+  }
+}

@@ -1,10 +1,10 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
-import { createAuctionDto, startAuctionDto } from './dto';
+import { createAuctionDto, startAuctionDto, submitBidDto } from './dto';
 import { PrismaService } from 'src/prisma/prisma.service';
 import { Auction, Category } from '@prisma/client';
 import { editAuctionDto } from './dto/edit-auction.dto';
 import { PrismaClientKnownRequestError } from '@prisma/client/runtime/library';
-import { contains } from 'class-validator';
+
 
 @Injectable()
 export class AuctionService {
@@ -184,16 +184,188 @@ export class AuctionService {
             where:{
                 category: categoryName as Category,
             }
-        })
+        });
     }
-    async searchForAuctions(searchQuery: string){
-        return await this.prisma.auction.findMany({
-            where:{
+    async searchForAuctions(filters: {
+        q?: string;
+        category?: string;
+        locationLat?: number;
+        locationLon?: number;
+        radiusKm?: number;
+        priceMin?: number;
+        priceMax?: number;}) {
+        const where: any = {};
+
+        // Search query
+        if (filters.q) {
+            where.OR = [
+            { Name: { contains: filters.q, mode: 'insensitive' } },
+            { Description: { contains: filters.q, mode: 'insensitive' } },
+            ];
+        }
+
+        // Category
+        if (filters.category) {
+            where.category = filters.category;
+        }
+
+        // Location filtering (π.χ. lat/lon ± range)
+        if ( filters.locationLat !== undefined && filters.locationLon !== undefined && filters.radiusKm !== undefined ) {
+            const R = filters.radiusKm;
+            const latRange = R / 111; 
+            const lonRange = R / (111 * Math.cos(filters.locationLat * Math.PI / 180));
+
+            where.lat = { gte: filters.locationLat - latRange, lte: filters.locationLat + latRange };
+            where.lon = { gte: filters.locationLon - lonRange, lte: filters.locationLon + lonRange };
+        }
+
+        // Price filtering using Currently or First_Bid
+        if (filters.priceMin !== undefined || filters.priceMax !== undefined) {
+            where.AND = [
+            {
                 OR: [
-                    {Name:{contains: searchQuery, mode: 'insensitive' }},
-                    { Description:{contains: searchQuery, mode: 'insensitive' }}
-                ]
+                {
+                    Currently: {
+                    gte: filters.priceMin ?? undefined,
+                    lte: filters.priceMax ?? undefined,
+                    },
+                },
+                {
+                    Currently: null,
+                    First_Bid: {
+                    gte: filters.priceMin ?? undefined,
+                    lte: filters.priceMax ?? undefined,
+                    },
+                },
+                ],
+            },
+            ];
+        }
+
+        return await this.prisma.auction.findMany({ where });
+    }
+    async submitBid(auctionId: string, userId: string, dto: submitBidDto){
+        return await this.prisma.$transaction(async (tx) => {
+            const [auction] = await tx.$queryRaw<Auction[]>`
+            SELECT * FROM "Auction"
+            WHERE "ItemID" = ${auctionId}
+            FOR UPDATE
+            `;
+
+            if (!auction) throw new NotFoundException("Auction not found");
+
+            const user = await this.prisma.user.findUnique({
+                where:{
+                    username: userId
+                }
+            });
+            if(!user) throw new NotFoundException("User was not found");
+
+            else if(user.username == auction.auctionerId) throw new BadRequestException("You cannot submit a bid in your own auction");
+
+            else if(!user.isVerified) throw new BadRequestException("Unverified users can't submit bids");
+
+            const time = Date.now()
+            
+            if(!auction.startedAt || time < auction.startedAt.getTime() ) throw new BadRequestException("Cannot bid in an auction that has not started yet");
+            
+            else if(!auction.endsAt || auction.endsAt.getTime() < time) throw new BadRequestException("Cannot Bid in an auction that has ended");
+
+            if(dto.amount >= Number(auction.Buy_Price)){
+                await this.prisma.auction.update({
+                    where:{
+                        ItemID: auctionId
+                    },
+                    data:{
+                        Number_of_Bids: auction.Number_of_Bids + 1,
+                        endsAt: new Date(),
+                        Currently: auction.Buy_Price,
+                    }
+                });
+                await this.prisma.bid.create({
+                    data:{
+                        UserID: userId,
+                        auctionId,
+                        Amount: dto.amount,
+                        Rating: user.SRating
+                    }
+                });
+                return { message: "Auction ended, bought with Buy Now", price: auction.Buy_Price }
             }
+
+            if(auction.Currently){
+                if(Number( auction.Currently ) < dto.amount){
+                    await this.prisma.auction.update({
+                        where:{
+                            ItemID: auctionId
+                        },
+                        data:{
+                            Number_of_Bids: auction.Number_of_Bids + 1,
+                            Currently: dto.amount
+                        }
+                    });
+                    await this.prisma.bid.create({
+                        data:{
+                            UserID: userId,
+                            auctionId,
+                            Amount: dto.amount,
+                            Rating: user.SRating
+                        }
+                    });
+                    return { message: "Bid placed successfully", price: dto.amount }
+                }
+                else{
+                    throw new BadRequestException("Bid too low, current bid is: " + auction.Currently);
+                }
+            }
+            else if( Number(auction.First_Bid) < dto.amount ){
+                await this.prisma.auction.update({
+                    where:{
+                        ItemID: auctionId
+                    },
+                    data:{
+                        Number_of_Bids: auction.Number_of_Bids + 1,
+                        Currently: dto.amount
+                    }
+                });
+                await this.prisma.bid.create({
+                    data:{
+                        UserID: userId,
+                        auctionId,
+                        Amount: dto.amount,
+                        Rating: user.SRating
+                    }
+                });
+                return { message: "Bid placed successfully", price: dto.amount }
+            }
+            else {
+                throw new BadRequestException("Bid too low, minimum bid is: " + auction.First_Bid);
+            }
+
+        });
+    }
+    async getLatestBid(auctionId: string){
+        // Get the biggest bid, which is the latest bid also
+        return await this.prisma.bid.findFirst({
+            where: { auctionId: auctionId },
+            orderBy: { Amount: 'desc' }, 
+        });
+    }
+    async getLastNBids(auctionId: string, n: string){
+        if(n == 'all'){
+            return await this.prisma.bid.findFirst({
+                where: { auctionId: auctionId },
+                orderBy: { Amount: 'desc' }, 
+            });
+        }
+        const number = Number(n);
+        if (isNaN(number) || number <= 0) {
+            throw new BadRequestException("Query should either be 'all' or a positive number");
+        }
+        return await this.prisma.bid.findFirst({
+            where: { auctionId: auctionId },
+            orderBy: { Amount: 'desc' },
+            take: number 
         });
     }
 }

@@ -28,7 +28,24 @@ model User {
   BuyerGivenRatings  BuyerRating[]  @relation("BuyerGivenRatings")
   SellerRatings      SellerRating[] @relation("UserSellerRatings")
   SellerGivenRatings SellerRating[] @relation("SellerGivenRatings")
+  Searches           Search[]       @relation("UserSearches")
+  Visits             Visit[]        @relation("UserVisits")
   info               UserInfo?
+}
+model Visit{
+  auctionId        String
+  userId           String          @id
+  searcher         User            @relation("UserVisits", fields: [userId], references: [username])
+  auction          Auction         @relation("AuctionVisited", fields: [auctionId], references: [ItemID])
+}
+model Search {
+  category          Category?
+  minPrice          Int?
+  maxPrice          Int?
+  searchQuery       String
+  userId            String @id
+  searcher          User  @relation("UserSearches", fields: [userId], references: [username])
+  
 }
 
 model SellerRating {
@@ -82,6 +99,8 @@ model Auction {
   category       Category  @default(OTHER)
   Description    String
   auctionerId    String
+  visits         Int       @default(0)
+  Visitors       Visit[]   @relation("AuctionVisited")
   auctioner      User      @relation("UserAuctions", fields: [auctionerId], references: [username], onDelete: Cascade)
   Bids           Bid[]     @relation("AuctionBids")
   @@unique([auctionerId, Name])
