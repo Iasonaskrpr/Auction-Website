@@ -3,11 +3,52 @@ import { PrismaService } from 'src/prisma/prisma.service';
 import { multipleAdminOpsDto,AdminOpsDto } from './dto';
 import { editUserDto } from './dto/editUser.dto';
 import { Prisma } from '@prisma/client';
+import { Builder } from 'xml2js';
 import { PrismaClientKnownRequestError } from '@prisma/client/runtime/binary';
 
 @Injectable()
 export class AdminService {
     constructor(private prisma: PrismaService) {}
+    formatMoney(amount: string | number) {
+        return `$${Number(amount).toFixed(2)}`;
+    }
+
+  jsonToXml(auction: any): string {
+        const xmlObj: any = {
+        Item: {
+            $: { ItemID: auction.ItemID },
+            Name: auction.Name ?? 'Unnamed Item',
+            Category: Array.isArray(auction.Categories)
+            ? auction.Categories
+            : [auction.category],
+            Currently: this.formatMoney(auction.Currently),
+            First_Bid: this.formatMoney(auction.First_Bid),
+            Number_of_Bids: auction.Number_of_Bids,
+            Bids: {
+            Bid: auction.Bids.map((b: any) => ({
+                Bidder: {
+                $: { Rating: b.Rating ?? 0, UserID: b.UserID },
+                Location: b.Location ?? '',
+                Country: b.Country ?? '',
+                },
+                Time: new Date(b.Time).toLocaleString(),
+                Amount: this.formatMoney(b.Amount),
+            })),
+            },
+            Location: auction.Location ?? '',
+            Country: auction.Country ?? '',
+            Started: new Date(auction.startedAt).toLocaleString(),
+            Ends: new Date(auction.endsAt).toLocaleString(),
+            Seller: {
+            $: { Rating: auction.SellerRating ?? 0, UserID: auction.auctionerId ?? '' },
+            },
+            Description: auction.Description ?? '',
+        },
+        };
+
+        const builder = new Builder({ headless: true, renderOpts: { pretty: true } });
+        return builder.buildObject(xmlObj);
+  }
     async getUsers(){
         return await this.prisma.user.findMany({
             where:{
@@ -176,13 +217,25 @@ export class AdminService {
         }
     }
     async downloadAuction( auctionId: string){
-        return await this.prisma.auction.findUnique({
+        const auction =  await this.prisma.auction.findUnique({
             where:{
                 ItemID: auctionId
             },
             select:{
-                Bids: true
+                ItemID: true,
+                Name: true,
+                category: true,
+                Currently: true,
+                First_Bid: true,
+                Number_of_Bids: true,
+                Bids: true,
+                lat: true,
+                lon: true,
+                startedAt: true,
+                endsAt: true,
+                Description: true
             }
         });
+        return this.jsonToXml(auction);
     }
 }

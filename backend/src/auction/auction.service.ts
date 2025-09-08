@@ -240,77 +240,8 @@ export class AuctionService {
 
         return await this.prisma.auction.findMany({ where });
     }
-    // async submitBid(auctionId: string, userId: string, dto: submitBidDto) {
-    //     const user = await this.prisma.user.findUnique({
-    //         where: { username: userId },
-    //     });
 
-    //     if (!user) throw new NotFoundException("User was not found");
-    //     if (!user.isVerified) throw new BadRequestException("Unverified users can't submit bids");
-
-    //     return await this.prisma.$transaction(async (tx) => {
-    //         const auction = await tx.auction.findUnique({
-    //         where: { ItemID: auctionId },
-    //         });
-
-    //         if (!auction) throw new NotFoundException("Auction not found");
-    //         if (user.username === auction.auctionerId) throw new BadRequestException("You cannot submit a bid in your own auction");
-
-    //         const now = new Date();
-    //         if (!auction.startedAt || now < auction.startedAt) throw new BadRequestException("Cannot bid in an auction that has not started yet");
-    //         if (!auction.endsAt || now > auction.endsAt) throw new BadRequestException("Cannot bid in an auction that has ended");
-
-    //         const currentPrice = auction.Currently ?? auction.First_Bid;
-
-    //         if (dto.amount >= Number(auction.Buy_Price)) {
-    //         const updated = await tx.auction.updateMany({
-    //             where: {
-    //             ItemID: auctionId,
-    //             Currently: { lt: Number(auction.Buy_Price) }, 
-    //             },
-    //             data: {
-    //             Number_of_Bids: { increment: 1 },
-    //             Currently: auction.Buy_Price,
-    //             endsAt: now,
-    //             },
-    //         });
-
-    //         if (updated.count === 0) throw new BadRequestException("Auction already updated by another bid");
-
-    //         await tx.bid.create({
-    //             data: { UserID: userId, auctionId, Amount: auction.Buy_Price, Rating: user.SRating },
-    //         });
-
-    //         return { message: "Auction ended, bought with Buy Now", price: auction.Buy_Price };
-    //         }
-
-    //         if (dto.amount <= Number(currentPrice)) {
-    //         throw new BadRequestException(`Bid too low, current bid is: ${currentPrice}`);
-    //         }
-
-    //         const updated = await tx.auction.updateMany({
-    //         where: {
-    //             ItemID: auctionId,
-    //             Currently: { lt: dto.amount }, 
-    //         },
-    //         data: {
-    //             Currently: dto.amount,
-    //             Number_of_Bids: { increment: 1 },
-    //         },
-    //         });
-
-    //         if (updated.count === 0) {
-    //             throw new BadRequestException(`Bid too low, current bid is: ${currentPrice}`);
-    //         }
-
-    //         await tx.bid.create({
-    //             data: { UserID: userId, auctionId, Amount: dto.amount, Rating: user.SRating },
-    //         });
-
-    //         return { message: "Bid placed successfully", price: dto.amount };
-    //     });
-    // }
-     async submitBid(auctionId: string, userId: string, dto: submitBidDto){
+    async submitBid(auctionId: string, userId: string, dto: submitBidDto){
         const user = await this.prisma.user.findUnique({
                 where:{
                     username: userId
