@@ -1,4 +1,4 @@
-import { Body, Controller, Delete, Get, Patch, UseGuards } from '@nestjs/common';
+import { Body, Controller, Delete, Get, Patch, Query, UseGuards } from '@nestjs/common';
 import { RolesGuard } from 'src/common/guards';
 import { roles, Roles } from 'src/common/roles';
 import { AdminService } from './admin.service';
@@ -77,5 +77,10 @@ export class AdminController {
     @roles(Roles.ADMIN)
     async editUser(@Body() dto: editUserDto){
         return await this.adminService.editUser(dto);
+    }
+    @Get("downloadAuction")
+    @roles(Roles.ADMIN)
+    async downloadAuction(@Query('id') auctionId: string){
+        return await this.adminService.downloadAuction(auctionId);
     }
 }

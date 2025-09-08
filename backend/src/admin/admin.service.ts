@@ -175,4 +175,14 @@ export class AdminService {
             throw error;
         }
     }
+    async downloadAuction( auctionId: string){
+        return await this.prisma.auction.findUnique({
+            where:{
+                ItemID: auctionId
+            },
+            select:{
+                Bids: true
+            }
+        });
+    }
 }

@@ -196,7 +196,6 @@ export class AuctionService {
         priceMax?: number;}) {
         const where: any = {};
 
-        // Search query
         if (filters.q) {
             where.OR = [
             { Name: { contains: filters.q, mode: 'insensitive' } },
@@ -204,12 +203,10 @@ export class AuctionService {
             ];
         }
 
-        // Category
         if (filters.category) {
             where.category = filters.category;
         }
 
-        // Location filtering (π.χ. lat/lon ± range)
         if ( filters.locationLat !== undefined && filters.locationLon !== undefined && filters.radiusKm !== undefined ) {
             const R = filters.radiusKm;
             const latRange = R / 111; 
@@ -219,7 +216,6 @@ export class AuctionService {
             where.lon = { gte: filters.locationLon - lonRange, lte: filters.locationLon + lonRange };
         }
 
-        // Price filtering using Currently or First_Bid
         if (filters.priceMin !== undefined || filters.priceMax !== undefined) {
             where.AND = [
             {
@@ -244,26 +240,96 @@ export class AuctionService {
 
         return await this.prisma.auction.findMany({ where });
     }
-    async submitBid(auctionId: string, userId: string, dto: submitBidDto){
-        return await this.prisma.$transaction(async (tx) => {
-            const [auction] = await tx.$queryRaw<Auction[]>`
-            SELECT * FROM "Auction"
-            WHERE "ItemID" = ${auctionId}
-            FOR UPDATE
-            `;
+    // async submitBid(auctionId: string, userId: string, dto: submitBidDto) {
+    //     const user = await this.prisma.user.findUnique({
+    //         where: { username: userId },
+    //     });
 
-            if (!auction) throw new NotFoundException("Auction not found");
+    //     if (!user) throw new NotFoundException("User was not found");
+    //     if (!user.isVerified) throw new BadRequestException("Unverified users can't submit bids");
 
-            const user = await this.prisma.user.findUnique({
+    //     return await this.prisma.$transaction(async (tx) => {
+    //         const auction = await tx.auction.findUnique({
+    //         where: { ItemID: auctionId },
+    //         });
+
+    //         if (!auction) throw new NotFoundException("Auction not found");
+    //         if (user.username === auction.auctionerId) throw new BadRequestException("You cannot submit a bid in your own auction");
+
+    //         const now = new Date();
+    //         if (!auction.startedAt || now < auction.startedAt) throw new BadRequestException("Cannot bid in an auction that has not started yet");
+    //         if (!auction.endsAt || now > auction.endsAt) throw new BadRequestException("Cannot bid in an auction that has ended");
+
+    //         const currentPrice = auction.Currently ?? auction.First_Bid;
+
+    //         if (dto.amount >= Number(auction.Buy_Price)) {
+    //         const updated = await tx.auction.updateMany({
+    //             where: {
+    //             ItemID: auctionId,
+    //             Currently: { lt: Number(auction.Buy_Price) }, 
+    //             },
+    //             data: {
+    //             Number_of_Bids: { increment: 1 },
+    //             Currently: auction.Buy_Price,
+    //             endsAt: now,
+    //             },
+    //         });
+
+    //         if (updated.count === 0) throw new BadRequestException("Auction already updated by another bid");
+
+    //         await tx.bid.create({
+    //             data: { UserID: userId, auctionId, Amount: auction.Buy_Price, Rating: user.SRating },
+    //         });
+
+    //         return { message: "Auction ended, bought with Buy Now", price: auction.Buy_Price };
+    //         }
+
+    //         if (dto.amount <= Number(currentPrice)) {
+    //         throw new BadRequestException(`Bid too low, current bid is: ${currentPrice}`);
+    //         }
+
+    //         const updated = await tx.auction.updateMany({
+    //         where: {
+    //             ItemID: auctionId,
+    //             Currently: { lt: dto.amount }, 
+    //         },
+    //         data: {
+    //             Currently: dto.amount,
+    //             Number_of_Bids: { increment: 1 },
+    //         },
+    //         });
+
+    //         if (updated.count === 0) {
+    //             throw new BadRequestException(`Bid too low, current bid is: ${currentPrice}`);
+    //         }
+
+    //         await tx.bid.create({
+    //             data: { UserID: userId, auctionId, Amount: dto.amount, Rating: user.SRating },
+    //         });
+
+    //         return { message: "Bid placed successfully", price: dto.amount };
+    //     });
+    // }
+     async submitBid(auctionId: string, userId: string, dto: submitBidDto){
+        const user = await this.prisma.user.findUnique({
                 where:{
                     username: userId
                 }
             });
-            if(!user) throw new NotFoundException("User was not found");
+        if(!user) throw new NotFoundException("User was not found");
+
+        else if(!user.isVerified) throw new BadRequestException("Unverified users can't submit bids");
+
+        return await this.prisma.$transaction(async (tx) => {
+            const auction = await tx.auction.findUnique({
+                where:{
+                    ItemID: auctionId,
+                }
+            });
+
+            if (!auction) throw new NotFoundException("Auction not found");
 
             else if(user.username == auction.auctionerId) throw new BadRequestException("You cannot submit a bid in your own auction");
-
-            else if(!user.isVerified) throw new BadRequestException("Unverified users can't submit bids");
 
             const time = Date.now()
             
@@ -272,9 +338,10 @@ export class AuctionService {
             else if(!auction.endsAt || auction.endsAt.getTime() < time) throw new BadRequestException("Cannot Bid in an auction that has ended");
 
             if(dto.amount >= Number(auction.Buy_Price)){
-                await this.prisma.auction.update({
+                const updated = await tx.auction.updateMany({
                     where:{
-                        ItemID: auctionId
+                        ItemID: auctionId,
+                        Currently: { lt: dto.amount },
                     },
                     data:{
                         Number_of_Bids: auction.Number_of_Bids + 1,
@@ -282,7 +349,8 @@ export class AuctionService {
                         Currently: auction.Buy_Price,
                     }
                 });
-                await this.prisma.bid.create({
+                if(updated.count == 0) throw new BadRequestException("Buy now price already met");
+                await tx.bid.create({
                     data:{
                         UserID: userId,
                         auctionId,
@@ -292,58 +360,34 @@ export class AuctionService {
                 });
                 return { message: "Auction ended, bought with Buy Now", price: auction.Buy_Price }
             }
-
-            if(auction.Currently){
-                if(Number( auction.Currently ) < dto.amount){
-                    await this.prisma.auction.update({
-                        where:{
-                            ItemID: auctionId
-                        },
-                        data:{
-                            Number_of_Bids: auction.Number_of_Bids + 1,
-                            Currently: dto.amount
-                        }
-                    });
-                    await this.prisma.bid.create({
-                        data:{
-                            UserID: userId,
-                            auctionId,
-                            Amount: dto.amount,
-                            Rating: user.SRating
-                        }
-                    });
-                    return { message: "Bid placed successfully", price: dto.amount }
+            const updated = await tx.auction.updateMany({
+                where: {
+                    ItemID: auctionId,
+                    OR: [
+                    { Currently: { lt: dto.amount } },  // regular bids
+                    { Currently: null, First_Bid: { lte: dto.amount } } // no bids yet
+                    ],
+                },
+                data: {
+                    Currently: dto.amount,
+                    Number_of_Bids: { increment: 1 },
+                },
+            });
+            if(updated.count == 0){
+                throw new BadRequestException("Bid was too low, price is: " + (auction.Currently !== null && auction.Currently !== undefined ? auction.Currently : auction.First_Bid))
+            }
+            await tx.bid.create({
+                data:{
+                    UserID: userId,
+                    auctionId,
+                    Amount: dto.amount,
+                    Rating: user.SRating
                 }
-                else{
-                    throw new BadRequestException("Bid too low, current bid is: " + auction.Currently);
-                }
-            }
-            else if( Number(auction.First_Bid) < dto.amount ){
-                await this.prisma.auction.update({
-                    where:{
-                        ItemID: auctionId
-                    },
-                    data:{
-                        Number_of_Bids: auction.Number_of_Bids + 1,
-                        Currently: dto.amount
-                    }
-                });
-                await this.prisma.bid.create({
-                    data:{
-                        UserID: userId,
-                        auctionId,
-                        Amount: dto.amount,
-                        Rating: user.SRating
-                    }
-                });
-                return { message: "Bid placed successfully", price: dto.amount }
-            }
-            else {
-                throw new BadRequestException("Bid too low, minimum bid is: " + auction.First_Bid);
-            }
-
+            });
+            return { message: "Bid placed successfully", price: dto.amount };
         });
     }
+
     async getLatestBid(auctionId: string){
         // Get the biggest bid, which is the latest bid also
         return await this.prisma.bid.findFirst({
