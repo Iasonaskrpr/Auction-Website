@@ -1,7 +1,8 @@
-import { IsNotEmpty } from "class-validator";
-import { IsUsername } from "src/auth/decorators";
+import { IsNotEmpty } from 'class-validator';
+import { IsUsername } from 'src/auth/decorators';
 
-export class AdminOpsDto{
+/* Admin Operation for one user */
+export class AdminOpsDto {
     @IsNotEmpty()
     @IsUsername()
     user: string;

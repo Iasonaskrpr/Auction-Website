@@ -1,6 +1,7 @@
 import { IsAlpha, IsEmail, IsNotEmpty, IsOptional, IsString } from "class-validator"
 import { IsCountry, IsPhoneForCountry, IsUsername, IsValidPostCode } from "src/auth/decorators"
 
+/* Admin Operation for editing a user, changing only the given fields */
 export class editUserDto{
         @IsString()
         @IsNotEmpty()

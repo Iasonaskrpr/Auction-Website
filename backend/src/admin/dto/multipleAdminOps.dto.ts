@@ -1,8 +1,9 @@
-import { ArrayNotEmpty} from "class-validator";
-import { IsUsername } from "src/auth/decorators";
+import { ArrayNotEmpty } from 'class-validator';
+import { IsUsername } from 'src/auth/decorators';
 
-export class multipleAdminOpsDto{
+/* Admin Operation for multiple users */
+export class multipleAdminOpsDto {
     @ArrayNotEmpty()
-    @IsUsername({each:true})
+    @IsUsername({ each: true })
     users: string[];
 }
