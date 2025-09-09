@@ -48,6 +48,9 @@ export class AuctionController {
         @Query('priceMax') priceMax?: number,
         @TrackedUser() trackedUser?: string
     ) {
+        if(category && !this.isValidCategory(category)){
+            throw new BadRequestException("Category provided in search is not valid")
+        }
         return await this.auctionService.searchForAuctions({
             q,
             category,
