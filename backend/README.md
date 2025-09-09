@@ -45,5 +45,18 @@ npm run start:dev
 - #### DELETE
     - `https://localhost:3333/api/admin/delete`
 
+### Auction: 
+- #### GET
+    - `https://localhost:3333/api/auction/getAuction/:auctionId`
+    - `https://localhost:3333/api/auction/search`
+    - `https://localhost:3333/api/auction/getLastBid/:auctionId`
+    - `https://localhost:3333/api/auction/Bids/:auctionId`
+- #### PATCH
+    - `https://localhost:3333/api/auction/start`
+    - `https://localhost:3333/api/auction/edit`
+    - `https://localhost:3333/api/auction/bidOnAuction/:auctionId`
+- #### POST
+    - `https://localhost:3333/api/auction/create`
+
 
 ## 🛠️ Implementation (WILL BE ADDED LATER)

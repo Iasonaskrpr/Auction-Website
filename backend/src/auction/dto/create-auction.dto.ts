@@ -3,6 +3,7 @@ import { IsLessThan } from "../decorators";
 import { Category } from '@prisma/client';
 import { Type } from "class-transformer";
 
+/* Create Auction DTO with appropriate parameters */
 export class createAuctionDto {
     @IsNotEmpty()
     @IsString()

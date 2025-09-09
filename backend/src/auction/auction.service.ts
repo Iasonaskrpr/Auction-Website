@@ -11,6 +11,8 @@ import { threadId } from 'worker_threads';
 @Injectable()
 export class AuctionService {
     constructor(private prisma: PrismaService, private scheduler: auctionScheduler) {}
+
+    /* Create a new auction for a given user */
     async createAuction(dto: createAuctionDto, userId: string){
         const user = await this.prisma.user.findUnique({
             where:{
@@ -46,6 +48,8 @@ export class AuctionService {
         }
         
     }
+
+    /* Start an auction */
     async startAuction(dto: startAuctionDto, userId: string){
         const auction = await this.prisma.auction.findUnique({
             where:{
@@ -60,6 +64,9 @@ export class AuctionService {
         }
         else if(auction.auctionerId !== userId){
             throw new BadRequestException("User does not own this auction")
+        }
+        else if(dto.startTime.getTime() < Date.now()){
+            throw new BadRequestException("Start time cannot be in the past")
         }
         if(dto.endTime.getTime() < dto.startTime.getTime()){
             throw new BadRequestException("Start time cannot be earlier than end time")
@@ -92,8 +99,10 @@ export class AuctionService {
         return {message: "Auction has started successfully"}
     }
 
+    /* Edit an auction, if it has not started yet */
     async editAuction(dto: editAuctionDto, userId: string) {
         return await this.prisma.$transaction(async (tx) => {
+            /* Raw SQL is used to lock the auction row for update */
             const [auction] = await tx.$queryRaw<Auction[]>`
             SELECT * FROM "Auction"
             WHERE "ItemID" = ${dto.itemId}
@@ -148,8 +157,11 @@ export class AuctionService {
             
         });
     }
+
+    /* Delete an auction, if it has not started yet */
     async deleteAuction(dto: editAuctionDto, userId: string) {
         return await this.prisma.$transaction(async (tx) => {
+            /* Raw SQL is used to lock the auction row for update */
             const [auction] = await tx.$queryRaw<Auction[]>`
             SELECT * FROM "Auction"
             WHERE "ItemID" = ${dto.itemId}
@@ -182,6 +194,8 @@ export class AuctionService {
             return {message: "Deleted auction " + deleted.Name}
         });
     }
+
+    /* Get an auction by ID */
     async getAuction(auctionId: string, trackedUser?: string){
         const result = await this.prisma.auction.findUnique({
             where:{
@@ -201,6 +215,8 @@ export class AuctionService {
         }
         return result;
     }
+
+    /* Get all auctions by category */
     async getAuctionsByCategory(categoryName: string){
         return await this.prisma.auction.findMany({
             where:{
@@ -208,6 +224,8 @@ export class AuctionService {
             }
         });
     }
+
+    /* Search for auctions */
     async searchForAuctions(filters: {
         q?: string;
         category?: string;
@@ -289,6 +307,7 @@ export class AuctionService {
         return result;
     }
 
+    /* Submit a bid for an auction */
     async submitBid(auctionId: string, userId: string, dto: submitBidDto){
         const user = await this.prisma.user.findUnique({
                 where:{
@@ -384,6 +403,7 @@ export class AuctionService {
         });
     }
 
+    /* Get the latest (highest) bid for an auction */
     async getLatestBid(auctionId: string){
         // Get the biggest bid, which is the latest bid also
         return await this.prisma.bid.findFirst({
@@ -391,6 +411,8 @@ export class AuctionService {
             orderBy: { Amount: 'desc' }, 
         });
     }
+
+    /* Get the last N bids for an auction*/
     async getLastNBids(auctionId: string, n: string){
         if(n == 'all'){
             return await this.prisma.bid.findFirst({

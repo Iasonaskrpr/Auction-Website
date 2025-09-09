@@ -4,7 +4,7 @@ import { AuctionController } from './auction.controller';
 import { auctionScheduler } from './scheduler';
 
 @Module({
-  providers: [AuctionService,auctionScheduler],
-  controllers: [AuctionController]
+    providers: [AuctionService, auctionScheduler],
+    controllers: [AuctionController],
 })
 export class AuctionModule {}

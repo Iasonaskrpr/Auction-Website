@@ -2,6 +2,7 @@ import { Type } from "class-transformer";
 import { IsDate, IsLatitude, IsLongitude, IsNotEmpty, IsOptional, IsString, Min, ValidateIf } from "class-validator";
 import { IsLessThan } from "../decorators";
 
+/* Edit Auction DTO with appropriate parameters */
 export class editAuctionDto {
     @IsNotEmpty()
     @IsString()
