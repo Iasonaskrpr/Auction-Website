@@ -5,6 +5,7 @@ import {
 } from 'class-validator';
 import validator from 'validator';
 
+/* Postal code validation */
 export function IsValidPostCode(validationOptions?: ValidationOptions) {
   return function (object: Object, propertyName: string) {
     registerDecorator({
@@ -17,7 +18,7 @@ export function IsValidPostCode(validationOptions?: ValidationOptions) {
           const country = (args.object as any).Country;
           if (!country || !value) return false;
 
-          // validator.js supports many ISO country codes
+          /* Check if the country is supported and return it if it is*/
           return validator.isPostalCode(value, country.toUpperCase());
         },
         defaultMessage(args: ValidationArguments) {

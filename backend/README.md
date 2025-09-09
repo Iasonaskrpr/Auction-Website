@@ -58,5 +58,15 @@ npm run start:dev
 - #### POST
     - `https://localhost:3333/api/auction/create`
 
+### Auth: 
+- #### POST
+    - `https://localhost:3333/api/auth/local/signin`
+    - `https://localhost:3333/api/auth/local/signup`
+    - `https://localhost:3333/api/auth/local/logout`
+    - `https://localhost:3333/api/auth/local/refresh`
+- #### PATCH
+    - `https://localhost:3333/api/auth/local/forgot`
+
+
 
 ## 🛠️ Implementation (WILL BE ADDED LATER)

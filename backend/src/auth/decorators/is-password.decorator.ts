@@ -1,12 +1,14 @@
 
 import { registerDecorator, ValidationOptions, ValidatorConstraint, ValidatorConstraintInterface } from 'class-validator';
 
+
+/* Password validation constraint */
 @ValidatorConstraint({ async: false })
 export class IsPasswordConstraint implements ValidatorConstraintInterface {
   validate(password: string) {
     if (!password) return false;
 
-    // Your existing regex:
+    /* Password must be 8-20 characters, include at least one uppercase letter, one number, and only printable ASCII characters */
     const regex = /^(?=.*[A-Z])(?=.*\d)[\x21-\x7E]{8,20}$/;
     return regex.test(password);
   }

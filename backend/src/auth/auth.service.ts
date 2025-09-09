@@ -13,6 +13,7 @@ import { JwtService } from '@nestjs/jwt';
 export class AuthService {
     constructor(private prisma: PrismaService, private config: ConfigService,private jwtService: JwtService) {}
 
+    /* Create JWT tokens (access and refresh) */
     async signToken(username: string,email: string,isVerified: boolean,role: string){
         const [at,rt] = await Promise.all([
             this.jwtService.signAsync({
@@ -42,12 +43,15 @@ export class AuthService {
         }
     }
 
+    /* Sign in as user */
     async signin(dto: SignInDto): Promise<Tokens> {
+        /* Find user by username */
         let user = await this.prisma.user.findUnique({
             where: { username: dto.identifier },
             include: { info: true },
         });
 
+        /* If user with that username does not exist, try to find user by email */
         if (!user) {
             user = await this.prisma.user.findUnique({
                 where: { email: dto.identifier },
@@ -59,20 +63,26 @@ export class AuthService {
             throw new ForbiddenException('Invalid credentials');
         }
 
+        /* Check if the password is valid */
         const pwMatches = await argon.verify(user.hash, dto.password);
         if (!pwMatches) {
             throw new ForbiddenException('Invalid credentials');
         }
+
+        /* If password is valid, sign tokens */
         const tokens = await this.signToken(user.username,user.email,user.isVerified,user.role);
+
+        /* Update refresh token in database */
         await this.updateRt(user.username,tokens.refresh_token);
         return tokens;
         
     }
 
-
+    /* Sign up as a new user */
     async signup(dto: SignUpDto): Promise<Tokens> {
-        try{
-           
+        /* Create user */
+        try {
+            /* Passwords are hashed using argon2 */
             const hash = await argon.hash(dto.password);
             const user = await this.prisma.user.create({
                 data:{
@@ -94,19 +104,23 @@ export class AuthService {
                 },
                 
             });
+            /* Sign tokens */
             const tokens = await this.signToken(user.username,user.email,user.isVerified,user.role);
+            /* Update refresh token in database */
             await this.updateRt(user.username,tokens.refresh_token);
             return tokens;
         }
        catch (error) {
-        // Known Prisma unique constraint violation
+        /* Known Prisma unique constraint violation */
         if (error instanceof PrismaClientKnownRequestError && error.code === 'P2002') {
             throw new ForbiddenException(`A user with that email or username already exists`);
         }
-        // For any other error
+        /* For any other error */
         throw new ForbiddenException('Something went wrong');
     }
     }
+
+    /* Update refresh token */
     async updateRt(username: string,rt: string){
         const rtHash = await argon.hash(rt);
             await this.prisma.user.update({
@@ -118,6 +132,8 @@ export class AuthService {
                 }
             });
     }
+
+    /* Logout user */
     async logout(username: string){
         await this.prisma.user.updateMany({
             where:{
@@ -131,21 +147,27 @@ export class AuthService {
             }
         },)
     }
+
+    /* Refresh tokens */
     async refresh(username: string, rt: string){
+        /* Find user by username */
         const user = await this.prisma.user.findUnique({
             where:{
                 username:username
             }
-        })
+        });
         if(!user || !user.hashedRt) throw new ForbiddenException("Access Denied")
         const matches = await argon.verify(user.hashedRt, rt);
         if(!matches) throw new ForbiddenException("Access Denied")
-
+        /* If refresh token is valid, sign new tokens */
         const tokens = await this.signToken(user.username,user.email,user.isVerified,user.role);
         await this.updateRt(user.username,tokens.refresh_token);
         return tokens;
     }
+
+    /* Forgot password */
     async forgotPassword(dto: SignInDto){
+        /* Find user by username or email and set passwordChange to true and store the new hashed password in newPassword field */
         const newPwHash = await argon.hash(dto.password);
         try {
             await this.prisma.user.update({
@@ -160,6 +182,7 @@ export class AuthService {
         catch (error) {
             if (error instanceof this.prisma.PrismaClientKnownRequestError && error.code === 'P2025' ) {
                 try {
+                    /* Find user by email */
                     await this.prisma.user.update({
                     where: { email: dto.identifier },
                     data: {

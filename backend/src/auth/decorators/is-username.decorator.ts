@@ -1,20 +1,21 @@
-// is-username.decorator.ts
 import { registerDecorator, ValidationOptions, ValidatorConstraint, ValidatorConstraintInterface, ValidationArguments } from 'class-validator';
 
+/* Username validation constraint */
 @ValidatorConstraint({ async: false })
 export class IsUsernameConstraint implements ValidatorConstraintInterface {
   validate(value: any, args: ValidationArguments) {
     if (!value) return false;
 
-    // Αν είναι array, έλεγξε κάθε στοιχείο
+    /* Check if the value is an array */
     if (Array.isArray(value)) {
       return value.every((username) => this.isValidUsername(username));
     }
 
-    // Αν είναι string
+    /* Check if the value is a string */
     return this.isValidUsername(value);
   }
 
+  /* Check if the username is valid */
   private isValidUsername(username: string) {
     if (!username) return false;
     if (username.length < 3 || username.length > 20) return false;

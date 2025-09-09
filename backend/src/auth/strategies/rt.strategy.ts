@@ -4,6 +4,8 @@ import { Strategy } from 'passport-jwt';
 import { PrismaService } from "src/prisma/prisma.service";
 import { Request } from "express";
 import { Injectable } from "@nestjs/common";
+
+/* Refresh token strategy, extracts and validates refresh tokens */
 @Injectable()
 export class RtStrategy extends PassportStrategy(Strategy, 'jwt-refresh') {
     constructor(config: ConfigService, private prisma: PrismaService) {

@@ -1,14 +1,15 @@
 import { registerDecorator, ValidationOptions, ValidatorConstraint, ValidatorConstraintInterface } from 'class-validator';
 
+/* Check if value is a valid username or email */
 @ValidatorConstraint({ async: false })
 export class IsUsernameOrEmailConstraint implements ValidatorConstraintInterface {
   validate(value: string) {
     if (!value) return false;
 
-    // Username rules
+    /* Username rules */
     const isUsername = /^[a-zA-Z0-9_.-]{3,20}$/.test(value);
 
-    // Email rules
+    /* Email rules */
     const isEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
 
     return isUsername || isEmail;

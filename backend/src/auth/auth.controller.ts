@@ -9,33 +9,41 @@ import { GetCurrentUser, Public } from "src/common/decorators";
 @Controller('auth')
 export class AuthController {
     constructor(private authService: AuthService) {}
+
+    /* Sign in user */
     @Public()
     @Post('local/signin')
     @HttpCode(HttpStatus.OK)
     async signin(@Body() dto: SignInDto, @Res({ passthrough: true }) res: Response){
         const tokens = await this.authService.signin(dto);
+        /* Set refresh token cookie, to keep the user logged in for 7 days */
         res.cookie('refresh_token', tokens.refresh_token, {
             httpOnly: true,     
             secure: true,          
             sameSite: 'strict',   
-            maxAge: 7 * 24 * 60 * 60 * 1000 , // 7 days
+            maxAge: 7 * 24 * 60 * 60 * 1000 , /* 7 days */
         });
 
     return { access_token: tokens.access_token };
     }
+
+    /* Sign up user */
     @Public()
     @Post('local/signup')
     @HttpCode(HttpStatus.CREATED)
     async signup(@Body() dto: SignUpDto, @Res({ passthrough: true }) res: Response){
         const tokens = await this.authService.signup(dto);
+        /* Set refresh token cookie, to keep the user logged in for 7 days */
         res.cookie('refresh_token', tokens.refresh_token, {
-            httpOnly: true,     
-            secure: true,          
-            sameSite: 'strict',   
-            maxAge: 7 * 24 * 60 * 60 * 1000 , // 7 days
+            httpOnly: true,
+            secure: true,
+            sameSite: 'strict',
+            maxAge: 7 * 24 * 60 * 60 * 1000, /* 7 days */
         });
         return { access_token: tokens.access_token };
     }
+
+    /* Forgot password */
     @Public()
     @Patch('local/forgot')
     @HttpCode(HttpStatus.OK)
@@ -46,6 +54,8 @@ export class AuthController {
            but in this project we don't have the ability to send emails to users, so this approach will have to do.  */
         return await this.authService.forgotPassword(dto);
     }
+
+    /* Logout user */
     @Post('logout')
     @HttpCode(HttpStatus.OK)
     async logout(@GetCurrentUser('sub') user: string, @Res({ passthrough: true }) res: Response){
@@ -56,16 +66,21 @@ export class AuthController {
         await this.authService.logout(user);
         return {message:"Logged out succesfully"}
     }
+
+    /* Refresh access token */
     @Public()
     @UseGuards(RtGuard)
     @Post('refresh')
     @HttpCode(HttpStatus.OK)
     async refresh(@Req() req: Request, @Res({ passthrough: true }) res: Response) {
+        /* Get refresh token from cookies */
         const refreshToken = req.cookies['refresh_token'];
         const user = req.user;
         if(!user) throw new UnauthorizedException("User is not authenticated");
+        /* Verify refresh token */
         const tokens = await this.authService.refresh(user['sub'],refreshToken);
 
+        /* Set new refresh token cookie, to keep the user logged in for 7 days */
         res.cookie('refresh_token', tokens.refresh_token, {
             httpOnly: true,
             secure: true,

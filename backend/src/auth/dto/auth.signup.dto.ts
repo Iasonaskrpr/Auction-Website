@@ -1,6 +1,8 @@
 import { IsNotEmpty, IsString,Matches,Length, IsEmail, IsOptional, IsAlpha} from "class-validator";
 import { IsCountry, IsPassword, IsUsername, IsValidPostCode } from "../decorators";
 import { IsPhoneForCountry } from "../decorators/is-phonenumber.decorator";
+
+/* Sign-up data transfer object */
 export class SignUpDto{
     @IsString()
     @IsNotEmpty()
