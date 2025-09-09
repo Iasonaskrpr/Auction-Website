@@ -35,6 +35,7 @@ export class auctionScheduler{
         this.schedulerRegistry.deleteTimeout(timeoutId);
         this.endAuction(ItemID);
     }
+
     endAuction(ItemID: string){
         console.log("Auction ended");
     }

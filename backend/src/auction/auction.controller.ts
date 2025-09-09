@@ -3,6 +3,7 @@ import { createAuctionDto, startAuctionDto, editAuctionDto, deleteAuctionDto, su
 import { AuctionService } from './auction.service';
 import { GetCurrentUser, Public } from 'src/common/decorators';
 import { Category } from '@prisma/client';
+import { TrackedUser } from './decorators';
 
 @Controller('auction')
 export class AuctionController {
@@ -30,9 +31,9 @@ export class AuctionController {
     }
 
     @Public()
-    @Get(":auctionId")
-    async getAuction(@Param('auctionId') auctionId: string){
-        return await this.auctionService.getAuction(auctionId);
+    @Get("getAuction/:auctionId")
+    async getAuction(@Param('auctionId') auctionId: string,@TrackedUser() trackedUser?: string){
+        return await this.auctionService.getAuction(auctionId,trackedUser);
     }
     //May change to just country
     @Public()
@@ -45,6 +46,7 @@ export class AuctionController {
         @Query('radius') radiusKm?: number,
         @Query('priceMin') priceMin?: number,
         @Query('priceMax') priceMax?: number,
+        @TrackedUser() trackedUser?: string
     ) {
         return await this.auctionService.searchForAuctions({
             q,
@@ -54,19 +56,20 @@ export class AuctionController {
             radiusKm,
             priceMin,
             priceMax,
-        });
+        },
+            trackedUser);
     }       
-    @Patch(":auctionId/Bid")
+    @Patch("bidOnAuction/:auctionId")
     async submitBid(@Param("auctionId") auctionId: string, @GetCurrentUser("sub") userId: string,@Body() dto: submitBidDto){
         return await this.auctionService.submitBid(auctionId,userId,dto);
     }
     @Public()
-    @Get(":auctionId/LastBid")
+    @Get("getLastBid/:auctionId")
     async getLatestBid(@Param("auctionId") auctionId: string){
         return await this.auctionService.getLatestBid(auctionId);
     }
     @Public()
-    @Get(":auctionId/Bids")
+    @Get("Bids/:auctionId")
     async getLastNBids(@Param("auctionId") auctionId: string, @Query("n") nBids: string){
         return await this.auctionService.getLastNBids(auctionId, nBids);
     }

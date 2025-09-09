@@ -23,7 +23,7 @@ import { ScheduleModule } from '@nestjs/schedule';
             ThrottlerModule.forRoot([{ttl: 60000,limit: 50, }]), 
             MeModule, 
             UserModule,
-            ScheduleModule.forRoot()
+            ScheduleModule.forRoot(),
           ],
   controllers: [AppController],
   providers: [AppService,{provide:APP_GUARD,useClass: AtGuard},ThrottlerGuard],
@@ -32,7 +32,7 @@ export class AppModule implements NestModule {
   configure(consumer: MiddlewareConsumer) {
     consumer
       .apply(LoggerMiddleware)
-      .forRoutes({ path: 'auction/:auctionId', method: RequestMethod.GET },
+      .forRoutes({ path: 'auction/getAuction/:auctionId', method: RequestMethod.GET },
                  { path: 'auction/search', method: RequestMethod.GET }
       );
   }

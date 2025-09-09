@@ -4,7 +4,8 @@ import { PrismaService } from 'src/prisma/prisma.service';
 import { Auction, Category } from '@prisma/client';
 import { editAuctionDto } from './dto/edit-auction.dto';
 import { PrismaClientKnownRequestError } from '@prisma/client/runtime/library';
-import { auctionScheduler } from 'src/Scheduler';
+import { auctionScheduler } from './scheduler';
+import { threadId } from 'worker_threads';
 
 
 @Injectable()
@@ -181,7 +182,7 @@ export class AuctionService {
             return {message: "Deleted auction " + deleted.Name}
         });
     }
-    async getAuction(auctionId: string){
+    async getAuction(auctionId: string, trackedUser?: string){
         const result = await this.prisma.auction.findUnique({
             where:{
                 ItemID: auctionId
@@ -189,6 +190,14 @@ export class AuctionService {
         });
         if(!result){
             throw new NotFoundException("Auction was not found");
+        }
+        if(trackedUser){
+            await this.prisma.visit.create({
+                data:{
+                    auctionId,
+                    userId: trackedUser
+                }
+            });
         }
         return result;
     }
@@ -206,7 +215,8 @@ export class AuctionService {
         locationLon?: number;
         radiusKm?: number;
         priceMin?: number;
-        priceMax?: number;}) {
+        priceMax?: number;}, 
+        trackedUser?: string) {
         const where: any = {};
 
         if (filters.q) {
@@ -250,8 +260,33 @@ export class AuctionService {
             },
             ];
         }
+        let result: any;
+        try{
+            result = await this.prisma.auction.findMany({ where });
+        }
+        catch(error){
+            throw new BadRequestException("Search query was incorrect")
+        }
 
-        return await this.prisma.auction.findMany({ where });
+        if (trackedUser) {
+            const searchData: any = {
+                userId: trackedUser,
+            };
+
+            if (filters.q !== undefined) searchData.searchQuery = filters.q;
+            if (filters.category !== undefined) searchData.category = filters.category;
+            if (filters.locationLat !== undefined) searchData.locationLat = filters.locationLat;
+            if (filters.locationLon !== undefined) searchData.locationLon = filters.locationLon;
+            if (filters.radiusKm !== undefined) searchData.radiusKm = filters.radiusKm;
+            if (filters.priceMin !== undefined) searchData.minPrice = filters.priceMin;
+            if (filters.priceMax !== undefined) searchData.maxPrice = filters.priceMax;
+
+            await this.prisma.search.create({
+                data: searchData,
+            });
+
+        }
+        return result;
     }
 
     async submitBid(auctionId: string, userId: string, dto: submitBidDto){
@@ -322,7 +357,7 @@ export class AuctionService {
             if(updated.count == 0){
                 throw new BadRequestException("Bid was too low, price is: " + (auction.Currently !== null && auction.Currently !== undefined ? auction.Currently : auction.First_Bid))
             }
-            
+
             // If it is less than one minute reset to one minute, this is to make sure users can't win auctions at the last second
             const now = new Date()
             if((auction.endsAt.getTime() - now.getTime()) < 60 * 1000){

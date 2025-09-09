@@ -33,17 +33,22 @@ model User {
   info               UserInfo?
 }
 model Visit{
+  visitId          Int            @id @default(autoincrement())
   auctionId        String
-  userId           String          @id
+  userId           String          
   searcher         User            @relation("UserVisits", fields: [userId], references: [username])
   auction          Auction         @relation("AuctionVisited", fields: [auctionId], references: [ItemID])
 }
 model Search {
+  searchId          Int            @id @default(autoincrement())
   category          Category?
   minPrice          Int?
   maxPrice          Int?
-  searchQuery       String
-  userId            String @id
+  searchQuery       String?
+  radiusKm          Int?
+  locationLat       Float?
+  locationLon       Float?
+  userId            String 
   searcher          User  @relation("UserSearches", fields: [userId], references: [username])
   
 }
