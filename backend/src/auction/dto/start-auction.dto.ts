@@ -1,5 +1,5 @@
 import { Type } from "class-transformer";
-import { IsDate, IsNotEmpty, IsOptional, IsString, Min } from "class-validator";
+import { IsDate, IsNotEmpty, IsString} from "class-validator";
 
 export class startAuctionDto{
     @IsNotEmpty()

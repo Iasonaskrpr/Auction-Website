@@ -2,7 +2,6 @@ import { BadRequestException, ConflictException, Injectable, NotFoundException }
 import { PrismaService } from 'src/prisma/prisma.service';
 import { multipleAdminOpsDto,AdminOpsDto } from './dto';
 import { editUserDto } from './dto/editUser.dto';
-import { Prisma } from '@prisma/client';
 import { Builder } from 'xml2js';
 import { PrismaClientKnownRequestError } from '@prisma/client/runtime/binary';
 

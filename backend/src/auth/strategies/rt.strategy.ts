@@ -1,6 +1,6 @@
 import { ConfigService } from "@nestjs/config";
 import { PassportStrategy } from "@nestjs/passport";
-import {ExtractJwt, Strategy} from 'passport-jwt';
+import { Strategy } from 'passport-jwt';
 import { PrismaService } from "src/prisma/prisma.service";
 import { Request } from "express";
 import { Injectable } from "@nestjs/common";

@@ -1,5 +1,5 @@
 import { Type } from "class-transformer";
-import { IsDate, IsLatitude, IsLongitude, IsNotEmpty, IsOptional, IsString, Min, Validate, ValidateIf } from "class-validator";
+import { IsDate, IsLatitude, IsLongitude, IsNotEmpty, IsOptional, IsString, Min, ValidateIf } from "class-validator";
 import { IsLessThan } from "../decorators";
 
 export class editAuctionDto {

@@ -1,5 +1,4 @@
-import { Type } from "class-transformer";
-import { IsNotEmpty, IsString, Min } from "class-validator";
+import { IsNotEmpty, IsString} from "class-validator";
 
 export class deleteAuctionDto{
     @IsNotEmpty()
