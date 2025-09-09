@@ -1,4 +1,4 @@
-import { BadRequestException, Body, Controller, Delete, Get, Param, Patch, Post, Query } from '@nestjs/common';
+import { Body, Controller, Delete, Get, Param, Patch, Post, Query } from '@nestjs/common';
 import { createAuctionDto, startAuctionDto, editAuctionDto, deleteAuctionDto, submitBidDto } from './dto';
 import { AuctionService } from './auction.service';
 import { GetCurrentUser, Public } from 'src/common/decorators';

@@ -3,7 +3,6 @@ import { AppModule } from './app.module';
 import cookieParser from 'cookie-parser'; 
 import { ValidationPipe } from '@nestjs/common';
 import * as fs from 'fs';
-import { AtGuard } from './common/guards';
 import { ThrottlerGuard } from '@nestjs/throttler';
 
 async function bootstrap() {
