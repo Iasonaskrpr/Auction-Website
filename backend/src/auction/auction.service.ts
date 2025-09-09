@@ -1,14 +1,15 @@
-import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, Injectable, InternalServerErrorException, NotFoundException } from '@nestjs/common';
 import { createAuctionDto, startAuctionDto, submitBidDto } from './dto';
 import { PrismaService } from 'src/prisma/prisma.service';
 import { Auction, Category } from '@prisma/client';
 import { editAuctionDto } from './dto/edit-auction.dto';
 import { PrismaClientKnownRequestError } from '@prisma/client/runtime/library';
+import { auctionScheduler } from 'src/Scheduler';
 
 
 @Injectable()
 export class AuctionService {
-    constructor(private prisma: PrismaService) {}
+    constructor(private prisma: PrismaService, private scheduler: auctionScheduler) {}
     async createAuction(dto: createAuctionDto, userId: string){
         const user = await this.prisma.user.findUnique({
             where:{
@@ -81,11 +82,12 @@ export class AuctionService {
         })
         const now = new Date();
         if(!result.Name){
-            throw new BadRequestException("Could not start auction")
+            throw new InternalServerErrorException("Could not start auction");
         }
         else if(result.startedAt && result.startedAt.getTime() < now.getTime()){
             return {message: "Auction will start at "+ result.startedAt.toLocaleString()}
         }
+        this.scheduler.setEvent(dto.itemId, dto.endTime);
         return {message: "Auction has started successfully"}
     }
 
@@ -100,23 +102,29 @@ export class AuctionService {
             if (!auction) throw new BadRequestException("Auction not found");
 
             if (auction.auctionerId !== userId) {
-            throw new BadRequestException("This user does not own this auction");
+                throw new BadRequestException("This user does not own this auction");
             }
 
-            if (dto.endsAt && auction.startedAt) {
+            if (auction.endsAt && auction.endsAt.getTime() < Date.now()) {
+                throw new BadRequestException("Cannot edit auction after it has ended");
+            }
+            
+
+            if (auction.Number_of_Bids > 0) {
+                throw new BadRequestException("Can't edit auction after first bid is made");
+            }
+
+            if(!auction.startedAt && dto.endsAt){
+                throw new BadRequestException("Cannot set end time when auction has not started");
+            }
+
+            else if (dto.endsAt && auction.startedAt) {
                 const newDuration = dto.endsAt.getTime() - auction.startedAt.getTime();
                 if (dto.endsAt.getTime() < auction.startedAt.getTime() || newDuration < 30 * 60 * 1000) {
                     throw new BadRequestException("Auction must last at least 30 minutes");
                 }
             }
 
-            if (auction.Number_of_Bids > 0) {
-                throw new BadRequestException("Can't edit auction after first bid is made");
-            }
-
-            if (auction.endsAt && auction.endsAt.getTime() < Date.now()) {
-                throw new BadRequestException("Cannot edit auction after it has ended");
-            }
             const { itemId, ...data } = dto;
             const edited =  await tx.auction.update({
                 where: { ItemID: itemId },
@@ -128,8 +136,13 @@ export class AuctionService {
                 }
             });
             if(!edited.Name){
-                throw new BadRequestException("Could not edit auction")
+                throw new InternalServerErrorException("Could not edit auction")
             }
+
+            if(dto.endsAt){
+                this.scheduler.changeEvent(dto.itemId,dto.endsAt);
+            }
+
             return {message: "Edited auction " + edited.Name};
             
         });
@@ -163,7 +176,7 @@ export class AuctionService {
                 }
             });
             if(!deleted.Name){
-                throw new BadRequestException("Could not delete auction")
+                throw new InternalServerErrorException("Could not delete auction")
             }
             return {message: "Deleted auction " + deleted.Name}
         });
@@ -289,6 +302,7 @@ export class AuctionService {
                         Rating: user.SRating
                     }
                 });
+                this.scheduler.buyNowTriggered(auctionId);
                 return { message: "Auction ended, bought with Buy Now", price: auction.Buy_Price }
             }
             const updated = await tx.auction.updateMany({
@@ -304,8 +318,24 @@ export class AuctionService {
                     Number_of_Bids: { increment: 1 },
                 },
             });
+            
             if(updated.count == 0){
                 throw new BadRequestException("Bid was too low, price is: " + (auction.Currently !== null && auction.Currently !== undefined ? auction.Currently : auction.First_Bid))
+            }
+            
+            // If it is less than one minute reset to one minute, this is to make sure users can't win auctions at the last second
+            const now = new Date()
+            if((auction.endsAt.getTime() - now.getTime()) < 60 * 1000){
+                const newTime =new Date(now.getTime() + 60 * 1000);
+                tx.auction.update({
+                    where:{
+                        ItemID: auctionId
+                    },
+                    data:{
+                        endsAt: newTime
+                    }
+                });
+                this.scheduler.changeEvent(auctionId);
             }
             await tx.bid.create({
                 data:{
