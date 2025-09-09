@@ -67,6 +67,7 @@ npm run start:dev
 - #### PATCH
     - `https://localhost:3333/api/auth/local/forgot`
 
-
+### OTHER
+Still need rating system, user profile to check bids, tracking user algorithm etc.
 
 ## 🛠️ Implementation (WILL BE ADDED LATER)
