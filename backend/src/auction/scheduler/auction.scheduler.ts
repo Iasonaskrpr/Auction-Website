@@ -42,6 +42,6 @@ export class auctionScheduler{
 
     /* End the auction - NOT YET IMPLEMENTED */
     endAuction(ItemID: string){
-        console.log("Auction ended");
+        
     }
 }

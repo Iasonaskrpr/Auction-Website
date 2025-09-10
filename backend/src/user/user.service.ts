@@ -41,4 +41,26 @@ export class UserService {
         }
         return auctions;
     }
+    async getSellerRatings(userId: string){
+        const ratings = await this.prisma.sellerRating.findMany({
+            where:{
+                rateeId: userId
+            }
+        });
+        if(!ratings){
+            throw new NotFoundException("User was not found")
+        }
+        return ratings;
+    }
+    async getBuyerRatings(userId: string){
+        const ratings = await this.prisma.buyerRating.findMany({
+            where:{
+                rateeId: userId
+            }
+        });
+        if(!ratings){
+            throw new NotFoundException("User was not found")
+        }
+        return ratings;
+    }
 }

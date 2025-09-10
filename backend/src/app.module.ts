@@ -13,6 +13,7 @@ import { MeModule } from './me/me.module';
 import { UserModule } from './user/user.module';
 import { LoggerMiddleware } from './middleware';
 import { ScheduleModule } from '@nestjs/schedule';
+import { RatingModule } from './rating/rating.module';
 
 @Module({
   imports: [PrismaModule, 
@@ -24,6 +25,7 @@ import { ScheduleModule } from '@nestjs/schedule';
             MeModule, 
             UserModule,
             ScheduleModule.forRoot(),
+            RatingModule,
           ],
   controllers: [AppController],
   providers: [AppService,{provide:APP_GUARD,useClass: AtGuard},ThrottlerGuard],

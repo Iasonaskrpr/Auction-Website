@@ -22,7 +22,9 @@ model User {
   SNumberOfRatings   Int            @default(0)
   BRating            Float          @default(0.0)
   BNumberOfRatings   Int            @default(0)
+  CanMessage         String[]
   auctions           Auction[]      @relation("UserAuctions")
+  auctionsWon        Auction[]      @relation("AuctionWinner")
   bids               Bid[]          @relation("UserBids")
   BuyerRatings       BuyerRating[]  @relation("UserBuyerRatings")
   BuyerGivenRatings  BuyerRating[]  @relation("BuyerGivenRatings")
@@ -59,20 +61,24 @@ model SellerRating {
   score     Int
   raterId   String
   rateeId   String
-  type      ratingType
+  desc      String
+  AuctionId String @unique
   ratee     User       @relation("UserSellerRatings", fields: [rateeId], references: [username])
   rater     User       @relation("SellerGivenRatings", fields: [raterId], references: [username])
+  AuctionRated  Auction @relation("AuctionSellerRating", fields: [AuctionId], references: [ItemID])
 }
 
 model BuyerRating {
   id        Int        @id @default(autoincrement())
   createdAt DateTime   @default(now())
   score     Int
+  desc      String
   raterId   String
   rateeId   String
-  type      ratingType
+  AuctionId String @unique
   ratee     User       @relation("UserBuyerRatings", fields: [rateeId], references: [username] )
   rater     User       @relation("BuyerGivenRatings", fields: [raterId], references: [username])
+  AuctionRated  Auction @relation("AuctionBuyerRating", fields: [AuctionId], references: [ItemID])
 }
 
 model UserInfo {
@@ -104,10 +110,14 @@ model Auction {
   category       Category  @default(OTHER)
   Description    String
   auctionerId    String
+  WinnerId       String?  
   visits         Int       @default(0)
   Visitors       Visit[]   @relation("AuctionVisited")
   auctioner      User      @relation("UserAuctions", fields: [auctionerId], references: [username], onDelete: Cascade)
   Bids           Bid[]     @relation("AuctionBids")
+  Winner         User?      @relation("AuctionWinner", fields: [WinnerId], references: [username])
+  BRating        BuyerRating? @relation("AuctionBuyerRating")
+  SRating        SellerRating? @relation("AuctionSellerRating")
   @@unique([auctionerId, Name])
 }
 
