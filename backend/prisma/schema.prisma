@@ -23,6 +23,7 @@ model User {
   BRating            Float          @default(0.0)
   BNumberOfRatings   Int            @default(0)
   CanMessage         String[]
+  UnreadMessages     Int            @default(0)     
   auctions           Auction[]      @relation("UserAuctions")
   auctionsWon        Auction[]      @relation("AuctionWinner")
   bids               Bid[]          @relation("UserBids")
@@ -32,8 +33,23 @@ model User {
   SellerGivenRatings SellerRating[] @relation("SellerGivenRatings")
   Searches           Search[]       @relation("UserSearches")
   Visits             Visit[]        @relation("UserVisits")
+  SentMessages       Message[]      @relation("MessageSender")
+  ReceivedMessages   Message[]      @relation("MessageReceiver")
   info               UserInfo?
 }
+model Message{
+  messageId         Int           @id @default(autoincrement())
+  ReceiverId        String
+  SenderId          String
+  MessageBody       String
+  MessageTitle      String
+  Read              Boolean       @default(false)
+  AuctionId         String
+  Sender            User          @relation("MessageSender", fields: [SenderId], references: [username])
+  Receiver          User          @relation("MessageReceiver", fields: [ReceiverId], references: [username])
+  Item              Auction       @relation("AuctionMessages", fields: [AuctionId], references: [ItemID])
+}
+
 model Visit{
   visitId          Int            @id @default(autoincrement())
   auctionId        String
@@ -110,8 +126,10 @@ model Auction {
   category       Category  @default(OTHER)
   Description    String
   auctionerId    String
-  WinnerId       String?  
+  WinnerId       String?
+  HighestBidder  String?  
   visits         Int       @default(0)
+  Messages       Message[] @relation("AuctionMessages")
   Visitors       Visit[]   @relation("AuctionVisited")
   auctioner      User      @relation("UserAuctions", fields: [auctionerId], references: [username], onDelete: Cascade)
   Bids           Bid[]     @relation("AuctionBids")

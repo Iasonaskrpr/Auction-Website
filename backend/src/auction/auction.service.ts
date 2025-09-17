@@ -345,6 +345,7 @@ export class AuctionService {
                         Number_of_Bids: auction.Number_of_Bids + 1,
                         endsAt: new Date(),
                         Currently: auction.Buy_Price,
+                        HighestBidder: userId
                     }
                 });
                 if(updated.count == 0) throw new BadRequestException("Buy now price already met");
@@ -370,6 +371,7 @@ export class AuctionService {
                 data: {
                     Currently: dto.amount,
                     Number_of_Bids: { increment: 1 },
+                    HighestBidder: userId
                 },
             });
             

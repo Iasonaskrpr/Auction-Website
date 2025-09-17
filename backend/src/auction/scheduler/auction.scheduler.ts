@@ -1,8 +1,9 @@
 import { SchedulerRegistry } from "@nestjs/schedule";
+import { PrismaService } from "src/prisma/prisma.service";
 
 /* Auction Schedule, for managing auction events */
 export class auctionScheduler{
-    constructor(private schedulerRegistry: SchedulerRegistry){}
+    constructor(private schedulerRegistry: SchedulerRegistry, private prisma: PrismaService){}
 
     /* Set a timeout event for ending the auction */
     setEvent(ItemID: string, endsAt: Date){
@@ -40,8 +41,51 @@ export class auctionScheduler{
         this.endAuction(ItemID);
     }
 
-    /* End the auction - NOT YET IMPLEMENTED */
-    endAuction(ItemID: string){
+    /* End the auction*/
+    async endAuction(ItemID: string){
+        const auction = await this.prisma.auction.findUnique({
+            where:{
+                ItemID
+            }
+        });
+        if(auction && auction.HighestBidder){
+            await this.prisma.auction.update({
+                where:{
+                    ItemID
+                },
+                data:{
+                    WinnerId: auction.HighestBidder
+                }
+            });
+            const winner = await this.prisma.user.findUnique({
+                where:{
+                    username: auction.HighestBidder
+                },
+                select:{
+                    CanMessage: true
+                }
+            });
+            //Make sure that 
+            if(winner && winner.CanMessage.includes(auction.auctionerId)){
+                await this.prisma.user.update({
+                    where:{
+                        username: auction.HighestBidder
+                    },
+                    data:{
+                        CanMessage:{push: auction.auctionerId}
+                    }
+                });
+                await this.prisma.user.update({
+                    where:{
+                        username: auction.auctionerId
+                    },
+                    data:{
+                        CanMessage:{push: auction.HighestBidder}
+                    }
+                });
+            }
+            
+        }
         
     }
 }
