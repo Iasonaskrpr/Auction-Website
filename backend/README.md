@@ -1,23 +1,24 @@
 # Auction Website Backend
 
 ## ⚙️ How to run 
-1. **Install dependencies**
+
+1. **Create .env file and paste the contents of the env_save file in it**
+
+1. **Install dependencies with:**
 ```bash
 npm install
 ```
 
 
-2. **Start the database using Docker**
+2. **Start the database using Docker:**
 ```bash
 docker compose up -d
 ```
 
-3. **Create .env file and paste the contents of the env_save file**
 
 4. **Generate the Prisma Schema**
 ```bash
 npx prisma generate
-npx prisma db push
 ```
 
 5. **Start the application**
