@@ -9,8 +9,8 @@ export class startAuctionDto{
     itemId: string;
 
     @IsDate()
-    @Type(() => Date)   
-    startTime: Date = new Date();  /* If user does not enter a specific date for the auction to start, it will start immediately */
+    @Type(() => Date)
+    startTime: Date = new Date(Date.now() + 10 * 1000);  /* If user does not enter a specific date for the auction to start, it will start 10 seconds later */
 
     @IsNotEmpty()
     @IsDate()

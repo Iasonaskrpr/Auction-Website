@@ -8,13 +8,13 @@ countries.registerLocale(require('i18n-iso-countries/langs/en.json'));
 export class IsPhoneForCountryConstraint implements ValidatorConstraintInterface {
   validate(phone: string, args: any) {
     const dto = args.object as any;
-    if (!phone || !dto.Country) return false;
+    if (!phone || !dto.country) return false;
 
     /* Ensure phone contains only digits and optional leading + */
     if (!/^\+?\d+$/.test(phone)) return false;
 
     /* Convert country name or code to ISO alpha-2 */
-    let countryCode = dto.Country.toUpperCase();
+    let countryCode = dto.country.toUpperCase();
     if (countryCode.length > 2) {
       countryCode = countries.getAlpha2Code(countryCode, 'en');
       if (!countryCode) return false; 

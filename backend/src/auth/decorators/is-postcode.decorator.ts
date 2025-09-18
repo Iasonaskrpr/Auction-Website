@@ -15,14 +15,14 @@ export function IsValidPostCode(validationOptions?: ValidationOptions) {
       options: validationOptions,
       validator: {
         validate(value: any, args: ValidationArguments) {
-          const country = (args.object as any).Country;
+          const country = (args.object as any).country;
           if (!country || !value) return false;
 
           /* Check if the country is supported and return it if it is*/
           return validator.isPostalCode(value, country.toUpperCase());
         },
         defaultMessage(args: ValidationArguments) {
-          return `Invalid postal code for country ${(args.object as any).Country}`;
+          return `Invalid postal code for country ${(args.object as any).country}`;
         },
       },
     });

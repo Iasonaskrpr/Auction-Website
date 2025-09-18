@@ -48,6 +48,7 @@ export class SeedService {
                             email,
                             hash: hashedPassword,
                             role: 'ADMIN',
+                            isVerified: true,
                         },
                     });
                 } else {

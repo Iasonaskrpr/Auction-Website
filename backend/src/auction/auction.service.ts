@@ -65,6 +65,7 @@ export class AuctionService {
             throw new BadRequestException("User does not own this auction")
         }
         else if(dto.startTime.getTime() < Date.now()){
+            console.log(dto.startTime.getTime(), Date.now());
             throw new BadRequestException("Start time cannot be in the past")
         }
         if(dto.endTime.getTime() < dto.startTime.getTime()){
