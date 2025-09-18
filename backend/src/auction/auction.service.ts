@@ -5,7 +5,6 @@ import { Auction, Category } from '@prisma/client';
 import { editAuctionDto } from './dto/edit-auction.dto';
 import { PrismaClientKnownRequestError } from '@prisma/client/runtime/library';
 import { auctionScheduler } from './scheduler';
-import { threadId } from 'worker_threads';
 
 
 @Injectable()

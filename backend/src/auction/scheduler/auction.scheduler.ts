@@ -65,7 +65,7 @@ export class auctionScheduler{
                     CanMessage: true
                 }
             });
-            //Make sure that 
+            /* Make sure that the winner and auctioner can message each other */
             if(winner && winner.CanMessage.includes(auction.auctionerId)){
                 await this.prisma.user.update({
                     where:{

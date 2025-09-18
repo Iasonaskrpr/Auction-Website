@@ -7,11 +7,11 @@ export class editUserDto{
         @IsNotEmpty()
         @IsUsername()
         username: string
-    
-        @IsOptional()
+        
+        @IsOptional() /* Optional sinse it is just an edit */
         @IsEmail()
         email: string
-    
+        
         @IsAlpha('en-US')
         @IsOptional()
         FirstName: string
@@ -28,6 +28,7 @@ export class editUserDto{
         @IsOptional()
         Country: string
         
+        /* Valid phone number edit */
         @IsOptional()
         @IsPhoneForCountry()
         phone: string

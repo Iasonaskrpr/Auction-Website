@@ -12,13 +12,15 @@ npm install
 docker compose up -d
 ```
 
+3. **Create .env file and paste the contents of the env_save file**
 
-3. **Generate the Prisma Schema**
+4. **Generate the Prisma Schema**
 ```bash
 npx prisma generate
+npx prisma db push
 ```
 
-4. **Start the application**
+5. **Start the application**
 ```bash
 npm run start:dev
 ```
@@ -57,6 +59,8 @@ npm run start:dev
     - `https://localhost:3333/api/auction/bidOnAuction/:auctionId`
 - #### POST
     - `https://localhost:3333/api/auction/create`
+- #### DELETE
+    - `https://localhost:3333/api/auction/delete`
 
 ### Auth: 
 - #### POST
@@ -66,6 +70,26 @@ npm run start:dev
     - `https://localhost:3333/api/auth/local/refresh`
 - #### PATCH
     - `https://localhost:3333/api/auth/local/forgot`
+
+### Messages: 
+- #### GET
+    - `https://localhost:3333/api/messages/GetIncoming`
+    - `https://localhost:3333/api/messages/GetOutgoing`
+    - `https://localhost:3333/api/messages/GetMessage/:messageId`
+- #### POST
+    - `https://localhost:3333/api/messages/SendMessage`
+
+### Ratings: 
+- #### POST
+    - `https://localhost:3333/api/rating/GiveBuyerRating/:auctionId`
+    - `https://localhost:3333/api/rating/GiveSellerRating/:auctionId`
+
+### User: 
+- #### GET
+    - `https://localhost:3333/api/user/:username`
+    - `https://localhost:3333/api/user/auctions/:username`
+    - `https://localhost:3333/api/user/ratings/seller/:username`
+    - `https://localhost:3333/api/user/ratings/buyer/:username`
 
 ### OTHER
 Still need rating system, user profile to check bids, tracking user algorithm etc.

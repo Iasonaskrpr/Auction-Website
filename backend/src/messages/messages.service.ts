@@ -5,7 +5,7 @@ import { MessageDTO } from './dto';
 @Injectable()
 export class MessagesService {
     constructor(private prisma : PrismaService){}
-    //RETURNS: All incoming messages for a certain user
+    /* Returns all incoming messages for a certain user */
     async GetIncoming(userId: string){
         return await this.prisma.message.findMany({
             where:{
@@ -13,7 +13,7 @@ export class MessagesService {
             }
         });
     }
-    //RETURNS: All outgoing messages for a certain user
+    /* Returns all outgoing messages for a certain user */
     async GetOutgoing(userId: string){
         return await this.prisma.message.findMany({
             where:{
@@ -21,8 +21,8 @@ export class MessagesService {
             }
         });
     }
-    //Gets a message by ID, if user is the receiver and it has not been read, counters change accordingly
-    // RETURNS: Message with id-> messageId
+    /* Gets a message by ID, if user is the receiver and it has not been read, counters change accordingly
+       RETURNS: Message with id-> messageId */
     async GetMessage(userId: string, messageId: number){
         const message = await this.prisma.message.findUnique({
             where:{
@@ -55,8 +55,8 @@ export class MessagesService {
         }
         return message;
     }
-    //Sends A message and updates user unread messages count, can only message a user regarding an auction they have won
-    // RETURNS: message that was sent
+    /* Sends A message and updates user unread messages count, can only message a user regarding an auction they have won
+       RETURNS: message that was sent */
     async sendMessage(userId: string, dto: MessageDTO){
         const sender = await this.prisma.user.findUnique({
             where:{

@@ -1,0 +1,3 @@
+DATABASE_URL="postgresql://prisma_user:prisma_pass@localhost:5432/prisma_db?schema=public"
+JWT_AT_SECRET = "533269f7de6de67ad88ecff26d588b7c844cb343231a72555d05fd0fb51ff77d"
+JWT_RT_SECRET= "b9290d1f07a7f09216ae34a58ef088df42814a952425819f45666916b18e6bcd"
