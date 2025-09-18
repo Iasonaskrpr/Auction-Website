@@ -77,11 +77,11 @@ export class AdminService {
                 isVerified: true,
                 passwordChange: true,
                 createdAt: true,
-                updateAt: true,
-                SRating: true,
-                SNumberOfRatings: true,
-                BRating: true,
-                BNumberOfRatings: true,
+                updatedAt: true,
+                ratingAsSeller: true,
+                numOfRatingsAsSeller: true,
+                ratingAsBuyer: true,
+                numOfRatingsAsBuyer: true,
                 info: true,
             },
         });
@@ -165,11 +165,11 @@ export class AdminService {
                 isVerified: true,
                 passwordChange: true,
                 createdAt: true,
-                updateAt: true,
-                SRating: true,
-                SNumberOfRatings: true,
-                BRating: true,
-                BNumberOfRatings: true,
+                updatedAt: true,
+                ratingAsSeller: true,
+                numOfRatingsAsSeller: true,
+                ratingAsBuyer: true,
+                numOfRatingsAsBuyer: true,
                 info: true,
             },
         });
@@ -202,7 +202,7 @@ export class AdminService {
                     passwordChange: false,
                     hash: new_pwd.newPassword,
                     newPassword: null,
-                    hashedRt:
+                    hashedRefreshToken:
                         null /* Remove the Refresh Token, to log out the user */,
                 },
             });
@@ -228,24 +228,24 @@ export class AdminService {
                 data: {
                     email: dto.email,
                     info:
-                        dto.FirstName ||
-                        dto.LastName ||
-                        dto.MiddleName ||
+                        dto.firstName ||
+                        dto.lastName ||
+                        dto.middleName ||
                         dto.phone ||
-                        dto.Address ||
-                        dto.AFM ||
-                        dto.Country ||
-                        dto.PostCode
+                        dto.address ||
+                        dto.afm ||
+                        dto.country ||
+                        dto.postcode
                             ? {
                                   update: {
-                                      FirstName: dto.FirstName,
-                                      LastName: dto.LastName,
-                                      MiddleName: dto.MiddleName,
-                                      Phone: dto.phone,
-                                      Address: dto.Address,
-                                      AFM: dto.AFM,
-                                      Country: dto.Country,
-                                      Postcode: dto.PostCode,
+                                      firstName: dto.firstName,
+                                      lastName: dto.lastName,
+                                      middleName: dto.middleName,
+                                      phone: dto.phone,
+                                      address: dto.address,
+                                      afm: dto.afm,
+                                      country: dto.country,
+                                      postcode: dto.postcode,
                                   },
                               }
                             : undefined,
@@ -278,21 +278,21 @@ export class AdminService {
     async downloadAuction(auctionId: string) {
         const auction = await this.prisma.auction.findUnique({
             where: {
-                ItemID: auctionId,
+                itemID: auctionId,
             },
             select: {
-                ItemID: true,
-                Name: true,
+                itemID: true,
+                name: true,
                 category: true,
-                Currently: true,
-                First_Bid: true,
-                Number_of_Bids: true,
-                Bids: true,
+                currently: true,
+                firstBid: true,
+                numberOfBids: true,
+                bids: true,
                 lat: true,
                 lon: true,
                 startedAt: true,
                 endsAt: true,
-                Description: true,
+                description: true,
             },
         });
         return this.jsonToXml(auction);

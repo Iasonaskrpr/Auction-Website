@@ -65,14 +65,14 @@ export class SeedService {
                 await this.prisma.userInfo.create({
                     data: {
                         username,
-                        FirstName: 'User',
-                        LastName: this.numberToWord(i),
-                        MiddleName: 'Site',
-                        Phone: '+306969696969',
-                        AFM: '123456789',
-                        Address: '123 Main Street',
-                        Country: 'GR',
-                        Postcode: '11111',
+                        firstName: 'User',
+                        lastName: this.numberToWord(i),
+                        middleName: 'Site',
+                        phone: '+306969696969',
+                        afm: '123456789',
+                        address: '123 Main Street',
+                        country: 'GR',
+                        postcode: '11111',
                     },
                 });
 
@@ -82,7 +82,7 @@ export class SeedService {
             }
         }
 
-        this.logger.log('Seeding finished.');
+        this.logger.log('Seeding finished. ✅');
     }
 
     private numberToWord(num: number) {

@@ -91,14 +91,14 @@ export class AuthService {
                     hash,
                     info:{
                         create:{
-                            FirstName: dto.FirstName,
-                            LastName: dto.LastName,
-                            Phone: dto.phone,
-                            Address: dto.Address,
-                            AFM: dto.AFM,
-                            Country: dto.Country,
-                            Postcode: dto.PostCode,
-                            MiddleName: dto.MiddleName || null,
+                            firstName: dto.firstName,
+                            lastName: dto.lastName,
+                            phone: dto.phone,
+                            address: dto.address,
+                            afm: dto.afm,
+                            country: dto.country,
+                            postcode: dto.postcode,
+                            middleName: dto.middleName || null,
                         },
                     },
                 },
@@ -128,7 +128,7 @@ export class AuthService {
                     username: username,
                 },
                 data:{
-                    hashedRt:rtHash
+                    hashedRefreshToken: rtHash,
                 }
             });
     }
@@ -138,12 +138,12 @@ export class AuthService {
         await this.prisma.user.updateMany({
             where:{
                 username: username,
-                hashedRt:{
+                hashedRefreshToken:{
                     not:null
                 }
             },
             data:{
-                hashedRt:null
+                hashedRefreshToken:null
             }
         },)
     }
@@ -156,8 +156,8 @@ export class AuthService {
                 username:username
             }
         });
-        if(!user || !user.hashedRt) throw new ForbiddenException("Access Denied")
-        const matches = await argon.verify(user.hashedRt, rt);
+        if(!user || !user.hashedRefreshToken) throw new ForbiddenException("Access Denied")
+        const matches = await argon.verify(user.hashedRefreshToken, rt);
         if(!matches) throw new ForbiddenException("Access Denied")
         /* If refresh token is valid, sign new tokens */
         const tokens = await this.signToken(user.username,user.email,user.isVerified,user.role);

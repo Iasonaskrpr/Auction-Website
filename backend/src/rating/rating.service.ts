@@ -9,20 +9,20 @@ export class RatingService {
     async GiveBuyerRating(dto : ratingDTO,auctionId: string, userId: string){
         const auction = await this.prisma.auction.findUnique({
             where:{
-                ItemID: auctionId
+                itemID: auctionId
             },
             select:{
-                WinnerId: true,
+                winnerId: true,
                 auctionerId: true,
             
             }
         });
         
         if(!auction) throw new NotFoundException("Auction was not found");
-        else if(!auction.WinnerId){
+        else if(!auction.winnerId){
             throw new BadRequestException("Auction has no winner")
         }
-        else if(auction.WinnerId != dto.rateeId) throw new BadRequestException("Can't give rating to a user that did not win the auction");
+        else if(auction.winnerId != dto.rateeId) throw new BadRequestException("Can't give rating to a user that did not win the auction");
         else if(auction.auctionerId != userId) throw new BadRequestException("Only the seller of the auction can give a rating to the buyer");
         try{
             await this.prisma.buyerRating.create({
@@ -31,7 +31,7 @@ export class RatingService {
                     raterId: userId,
                     rateeId: dto.rateeId,
                     score: dto.score,
-                    AuctionId: auctionId
+                    auctionId: auctionId
                 }
             });
             const buyer = await this.prisma.user.findUnique({
@@ -39,21 +39,21 @@ export class RatingService {
                     username: dto.rateeId
                 },
                 select:{
-                    BRating: true,
-                    BNumberOfRatings: true
+                    ratingAsBuyer: true,
+                    numOfRatingsAsBuyer: true
                 }
             });
             if(!buyer){
                 throw new InternalServerErrorException("Something unexpected happened")
             }
-            const newRating = ((buyer.BRating * buyer.BNumberOfRatings) +dto.score)/(buyer.BNumberOfRatings + 1)
+            const newRating = ((buyer.ratingAsBuyer * buyer.numOfRatingsAsBuyer) +dto.score)/(buyer.numOfRatingsAsBuyer + 1)
             await this.prisma.user.update({
                 where:{
                     username: dto.rateeId
                 },
                 data:{
-                    BNumberOfRatings: buyer.BNumberOfRatings + 1,
-                    BRating: newRating
+                    numOfRatingsAsBuyer: buyer.numOfRatingsAsBuyer + 1,
+                    ratingAsBuyer: newRating
                 }
             });
         }
@@ -65,20 +65,20 @@ export class RatingService {
     async GiveSellerRating(dto : ratingDTO,auctionId: string,  userId: string){
         const auction = await this.prisma.auction.findUnique({
             where:{
-                ItemID: auctionId
+                itemID: auctionId
             },
             select:{
-                WinnerId: true,
+                winnerId: true,
                 auctionerId: true,
             
             }
         });
         
         if(!auction) throw new NotFoundException("Auction was not found");
-        else if(!auction.WinnerId){
+        else if(!auction.winnerId){
             throw new BadRequestException("Auction has no winner")
         }
-        else if(auction.WinnerId != userId) throw new BadRequestException("Can't give a rating to the seller if you didn't win the auction");
+        else if(auction.winnerId != userId) throw new BadRequestException("Can't give a rating to the seller if you didn't win the auction");
         else if(auction.auctionerId != dto.rateeId) throw new BadRequestException("You can only give a rating to the seller of the auction");
         try{
             await this.prisma.sellerRating.create({
@@ -87,7 +87,7 @@ export class RatingService {
                     raterId: userId,
                     rateeId: dto.rateeId,
                     score: dto.score,
-                    AuctionId: auctionId
+                    auctionId: auctionId
                 }
             });
             const buyer = await this.prisma.user.findUnique({
@@ -95,21 +95,21 @@ export class RatingService {
                     username: dto.rateeId
                 },
                 select:{
-                    SRating: true,
-                    SNumberOfRatings: true
+                    ratingAsSeller: true,
+                    numOfRatingsAsSeller: true
                 }
             });
             if(!buyer){
                 throw new InternalServerErrorException("Something unexpected happened");
             }
-            const newRating = ((buyer.SRating * buyer.SNumberOfRatings) +dto.score)/(buyer.SNumberOfRatings + 1)
+            const newRating = ((buyer.ratingAsSeller * buyer.numOfRatingsAsSeller) +dto.score)/(buyer.numOfRatingsAsSeller + 1)
             await this.prisma.user.update({
                 where:{
                     username: dto.rateeId
                 },
                 data:{
-                    SNumberOfRatings: buyer.SNumberOfRatings + 1,
-                    SRating: newRating
+                    numOfRatingsAsSeller: buyer.numOfRatingsAsSeller + 1,
+                    ratingAsSeller: newRating
                 }
             });
         }

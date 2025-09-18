@@ -14,19 +14,19 @@ export class editUserDto{
         
         @IsAlpha('en-US')
         @IsOptional()
-        FirstName: string
+        firstName: string
     
         @IsAlpha('en-US')
         @IsOptional()
-        LastName: string
+        lastName: string
     
         @IsAlpha('en-US')
         @IsOptional()
-        MiddleName: string
+        middleName: string
         
         @IsCountry()
         @IsOptional()
-        Country: string
+        country: string
         
         /* Valid phone number edit */
         @IsOptional()
@@ -35,14 +35,14 @@ export class editUserDto{
         
         @IsOptional()
         @IsString()
-        AFM: string
+        afm: string
     
         @IsOptional()
         @IsString()
-        Address: string
+        address: string
     
         @IsString()
         @IsOptional()
         @IsValidPostCode()
-        PostCode: string
+        postcode: string
 }

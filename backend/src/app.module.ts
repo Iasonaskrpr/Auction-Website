@@ -9,7 +9,6 @@ import { AtGuard } from './common/guards';
 import { AdminModule } from './admin/admin.module';
 import { AuctionModule } from './auction/auction.module';
 import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
-import { MeModule } from './me/me.module';
 import { UserModule } from './user/user.module';
 import { LoggerMiddleware } from './middleware';
 import { ScheduleModule } from '@nestjs/schedule';
@@ -23,7 +22,6 @@ import { MessagesModule } from './messages/messages.module';
             AdminModule, 
             AuctionModule,
             ThrottlerModule.forRoot([{ttl: 60000,limit: 50, }]), 
-            MeModule, 
             UserModule,
             ScheduleModule.forRoot(),
             RatingModule,

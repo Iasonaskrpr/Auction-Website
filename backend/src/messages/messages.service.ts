@@ -9,7 +9,7 @@ export class MessagesService {
     async GetIncoming(userId: string){
         return await this.prisma.message.findMany({
             where:{
-                ReceiverId: userId
+                receiverId: userId
             }
         });
     }
@@ -17,7 +17,7 @@ export class MessagesService {
     async GetOutgoing(userId: string){
         return await this.prisma.message.findMany({
             where:{
-                SenderId: userId
+                senderId: userId
             }
         });
     }
@@ -32,16 +32,16 @@ export class MessagesService {
         if(!message){
             throw new NotFoundException("Message was not found");
         }
-        else if(message.ReceiverId != userId && message.SenderId != userId){
+        else if(message.receiverId != userId && message.senderId != userId){
             throw new BadRequestException("You are not authorized to view this message");
         }
-        else if(message.Read == false && message.ReceiverId == userId){
+        else if(message.read == false && message.receiverId == userId){
             await this.prisma.message.update({
                 where:{
                     messageId: message.messageId
                 },
                 data:{
-                    Read: true
+                    read: true
                 }
             });
             await this.prisma.user.update({
@@ -49,7 +49,7 @@ export class MessagesService {
                     username: userId
                 },
                 data:{
-                    UnreadMessages: {decrement: 1}
+                    unreadMessages: {decrement: 1}
                 }
             });
         }
@@ -63,20 +63,20 @@ export class MessagesService {
                 username: userId
             },
             select:{
-                CanMessage: true,
+                canMessage: true,
             }
         });
-        if(!sender || !sender.CanMessage){
+        if(!sender || !sender.canMessage){
             throw new NotFoundException("User was not found");
         }
-        else if(!sender.CanMessage.includes(dto.receiverId)){
+        else if(!sender.canMessage.includes(dto.receiverId)){
             throw new BadRequestException("Cannot message this user");
         }
         const auction = await this.prisma.auction.findUnique({
             where:{
                 auctionerId: dto.receiverId,
-                WinnerId: userId,
-                ItemID: dto.auctionId
+                winnerId: userId,
+                itemID: dto.auctionId
             }
         });
         if(!auction){
@@ -85,11 +85,11 @@ export class MessagesService {
         try{
             const message = await this.prisma.message.create({
                 data:{
-                    SenderId: userId,
-                    ReceiverId: dto.receiverId,
-                    MessageTitle: dto.title,
-                    MessageBody: dto.body,
-                    AuctionId: dto.auctionId
+                    senderId: userId,
+                    receiverId: dto.receiverId,
+                    messageTitle: dto.title,
+                    messageBody: dto.body,
+                    auctionId: dto.auctionId
                 }
             });
             await this.prisma.user.update({
@@ -97,7 +97,7 @@ export class MessagesService {
                     username: dto.receiverId
                 },
                 data:{
-                    UnreadMessages: {increment: 1}
+                    unreadMessages: {increment: 1}
                 }
             });
         }

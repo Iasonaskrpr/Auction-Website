@@ -27,13 +27,13 @@ export class AuctionService {
         try{
             return await this.prisma.auction.create({
                 data:{
-                    Name: dto.name,
+                    name: dto.name,
                     lat: dto.lat,
                     lon: dto.lon,
-                    Description: dto.Description,
-                    First_Bid: dto.First_Bid,
+                    description: dto.description,
+                    firstBid: dto.firstBid,
                     auctionerId: userId,
-                    Buy_Price: dto.Buy_Price
+                    buyPrice: dto.buyPrice
                 }
             })
         }
@@ -52,7 +52,7 @@ export class AuctionService {
     async startAuction(dto: startAuctionDto, userId: string){
         const auction = await this.prisma.auction.findUnique({
             where:{
-                ItemID: dto.itemId
+                itemID: dto.itemId
             },
             select:{
                 auctionerId: true
@@ -76,19 +76,19 @@ export class AuctionService {
         }
         const result = await this.prisma.auction.update({
             where:{
-                ItemID: dto.itemId
+                itemID: dto.itemId
             },
             data:{
                 startedAt: dto.startTime,
                 endsAt: dto.endTime
             },
             select:{
-                Name:true,
+                name:true,
                 startedAt: true
             }
         })
         const now = new Date();
-        if(!result.Name){
+        if(!result.name){
             throw new InternalServerErrorException("Could not start auction");
         }
         else if(result.startedAt && result.startedAt.getTime() < now.getTime()){
@@ -119,7 +119,7 @@ export class AuctionService {
             }
             
 
-            if (auction.Number_of_Bids > 0) {
+            if (auction.numberOfBids > 0) {
                 throw new BadRequestException("Can't edit auction after first bid is made");
             }
 
@@ -136,15 +136,15 @@ export class AuctionService {
 
             const { itemId, ...data } = dto;
             const edited =  await tx.auction.update({
-                where: { ItemID: itemId },
+                where: { itemID: itemId },
                 data: {
                     ...data
                 },
                 select:{
-                    Name: true
+                    name: true
                 }
             });
-            if(!edited.Name){
+            if(!edited.name){
                 throw new InternalServerErrorException("Could not edit auction")
             }
 
@@ -152,7 +152,7 @@ export class AuctionService {
                 this.scheduler.changeEvent(dto.itemId,dto.endsAt);
             }
 
-            return {message: "Edited auction " + edited.Name};
+            return {message: "Edited auction " + edited.name};
             
         });
     }
@@ -173,7 +173,7 @@ export class AuctionService {
             throw new BadRequestException("This user does not own this auction");
             }
 
-            if (auction.Number_of_Bids > 0) {
+            if (auction.numberOfBids > 0) {
                 throw new BadRequestException("Can't edit auction after first bid is made");
             }
 
@@ -182,15 +182,15 @@ export class AuctionService {
             }
 
             const deleted =  await tx.auction.delete({
-                where: { ItemID: dto.itemId },
+                where: { itemID: dto.itemId },
                 select:{
-                    Name: true
+                    name: true
                 }
             });
-            if(!deleted.Name){
+            if(!deleted.name){
                 throw new InternalServerErrorException("Could not delete auction")
             }
-            return {message: "Deleted auction " + deleted.Name}
+            return {message: "Deleted auction " + deleted.name}
         });
     }
 
@@ -198,7 +198,7 @@ export class AuctionService {
     async getAuction(auctionId: string, trackedUser?: string){
         const result = await this.prisma.auction.findUnique({
             where:{
-                ItemID: auctionId
+                itemID: auctionId
             }
         });
         if(!result){
@@ -238,8 +238,8 @@ export class AuctionService {
 
         if (filters.q) {
             where.OR = [
-            { Name: { contains: filters.q, mode: 'insensitive' } },
-            { Description: { contains: filters.q, mode: 'insensitive' } },
+            { name: { contains: filters.q, mode: 'insensitive' } },
+            { description: { contains: filters.q, mode: 'insensitive' } },
             ];
         }
 
@@ -320,7 +320,7 @@ export class AuctionService {
         return await this.prisma.$transaction(async (tx) => {
             const auction = await tx.auction.findUnique({
                 where:{
-                    ItemID: auctionId,
+                    itemID: auctionId,
                 }
             });
 
@@ -334,48 +334,48 @@ export class AuctionService {
             
             else if(!auction.endsAt || auction.endsAt.getTime() < time) throw new BadRequestException("Cannot Bid in an auction that has ended");
 
-            if(dto.amount >= Number(auction.Buy_Price)){
+            if(dto.amount >= Number(auction.buyPrice)){
                 const updated = await tx.auction.updateMany({
                     where:{
-                        ItemID: auctionId,
-                        Currently: { lt: dto.amount },
+                        itemID: auctionId,
+                        currently: { lt: dto.amount },
                     },
                     data:{
-                        Number_of_Bids: auction.Number_of_Bids + 1,
+                        numberOfBids: auction.numberOfBids + 1,
                         endsAt: new Date(),
-                        Currently: auction.Buy_Price,
-                        HighestBidder: userId
+                        currently: auction.buyPrice,
+                        highestBidder: userId
                     }
                 });
                 if(updated.count == 0) throw new BadRequestException("Buy now price already met");
                 await tx.bid.create({
                     data:{
-                        UserID: userId,
+                        userID: userId,
                         auctionId,
-                        Amount: dto.amount,
-                        Rating: user.SRating
+                        amount: dto.amount,
+                        rating: user.ratingAsSeller
                     }
                 });
                 this.scheduler.buyNowTriggered(auctionId);
-                return { message: "Auction ended, bought with Buy Now", price: auction.Buy_Price }
+                return { message: "Auction ended, bought with Buy Now", price: auction.buyPrice }
             }
             const updated = await tx.auction.updateMany({
                 where: {
-                    ItemID: auctionId,
+                    itemID: auctionId,
                     OR: [
-                    { Currently: { lt: dto.amount } },  // regular bids
-                    { Currently: null, First_Bid: { lte: dto.amount } } // no bids yet
+                    { currently: { lt: dto.amount } },  // regular bids
+                    { currently: null, firstBid: { lte: dto.amount } } // no bids yet
                     ],
                 },
                 data: {
-                    Currently: dto.amount,
-                    Number_of_Bids: { increment: 1 },
-                    HighestBidder: userId
+                    currently: dto.amount,
+                    numberOfBids: { increment: 1 },
+                    highestBidder: userId
                 },
             });
             
             if(updated.count == 0){
-                throw new BadRequestException("Bid was too low, price is: " + (auction.Currently !== null && auction.Currently !== undefined ? auction.Currently : auction.First_Bid))
+                throw new BadRequestException("Bid was too low, price is: " + (auction.currently !== null && auction.currently !== undefined ? auction.currently : auction.firstBid))
             }
 
             // If it is less than one minute reset to one minute, this is to make sure users can't win auctions at the last second
@@ -384,7 +384,7 @@ export class AuctionService {
                 const newTime =new Date(now.getTime() + 60 * 1000);
                 tx.auction.update({
                     where:{
-                        ItemID: auctionId
+                        itemID: auctionId
                     },
                     data:{
                         endsAt: newTime
@@ -394,10 +394,10 @@ export class AuctionService {
             }
             await tx.bid.create({
                 data:{
-                    UserID: userId,
+                    userID: userId,
                     auctionId,
-                    Amount: dto.amount,
-                    Rating: user.SRating
+                    amount: dto.amount,
+                    rating: user.ratingAsSeller
                 }
             });
             return { message: "Bid placed successfully", price: dto.amount };
@@ -409,7 +409,7 @@ export class AuctionService {
         // Get the biggest bid, which is the latest bid also
         return await this.prisma.bid.findFirst({
             where: { auctionId: auctionId },
-            orderBy: { Amount: 'desc' }, 
+            orderBy: { amount: 'desc' }, 
         });
     }
 
@@ -418,7 +418,7 @@ export class AuctionService {
         if(n == 'all'){
             return await this.prisma.bid.findFirst({
                 where: { auctionId: auctionId },
-                orderBy: { Amount: 'desc' }, 
+                orderBy: { amount: 'desc' }, 
             });
         }
         const number = Number(n);
@@ -427,7 +427,7 @@ export class AuctionService {
         }
         return await this.prisma.bid.findFirst({
             where: { auctionId: auctionId },
-            orderBy: { Amount: 'desc' },
+            orderBy: { amount: 'desc' },
             take: number 
         });
     }

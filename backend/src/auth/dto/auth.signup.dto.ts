@@ -19,19 +19,19 @@ export class SignUpDto{
 
     @IsAlpha('en-US')
     @IsNotEmpty()
-    FirstName: string
+    firstName: string
 
     @IsAlpha('en-US')
     @IsNotEmpty()
-    LastName: string
+    lastName: string
 
     @IsAlpha('en-US')
     @IsOptional()
-    MiddleName: string
+    middleName: string
     
     @IsCountry()
     @IsNotEmpty()
-    Country: string
+    country: string
     
     @IsNotEmpty()
     @IsPhoneForCountry()
@@ -39,14 +39,14 @@ export class SignUpDto{
     
     @IsNotEmpty()
     @IsString()
-    AFM: string
+    afm: string
 
     @IsNotEmpty()
     @IsString()
-    Address: string
+    address: string
 
     @IsString()
     @IsValidPostCode()
-    PostCode: string
+    postcode: string
     
 }

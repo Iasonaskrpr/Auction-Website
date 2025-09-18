@@ -13,15 +13,15 @@ export class UserService {
                 info:{
                     select:{
                         username: true,
-                        FirstName: true,
-                        LastName: true,
-                        MiddleName: true,
-                        Country: true
+                        firstName: true,
+                        lastName: true,
+                        middleName: true,
+                        country: true
                     },
                 },
                 isVerified: true,
-                SRating: true,
-                BRating: true
+                ratingAsSeller: true,
+                ratingAsBuyer: true
             }
         });
         if(!user){

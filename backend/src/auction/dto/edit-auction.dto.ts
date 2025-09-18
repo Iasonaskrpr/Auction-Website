@@ -10,7 +10,7 @@ export class editAuctionDto {
 
     @IsOptional()
     @IsString()
-    Name?: string;
+    name?: string;
 
     @IsOptional()
     @IsDate()
@@ -20,13 +20,13 @@ export class editAuctionDto {
     @IsOptional()
     @Type(() => Number) 
     @Min(0)
-    Buy_Price?: number;
+    buyPrice?: number;
 
     @IsOptional()
     @Type(() => Number) 
     @Min(0)
-    @IsLessThan('Buy_Price', { message: 'First_Bid must be less than Buy_Price' })
-    First_Bid?: number;
+    @IsLessThan('buyPrice', { message: 'firstBid must be less than buyPrice' })
+    firstBid?: number;
 
     @IsOptional()
     @Type(() => Number) 
@@ -41,5 +41,5 @@ export class editAuctionDto {
     
     @IsOptional()
     @IsString()
-    Description?: string;
+    description?: string;
 }

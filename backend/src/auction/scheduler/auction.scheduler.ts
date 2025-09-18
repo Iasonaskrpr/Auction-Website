@@ -42,37 +42,37 @@ export class auctionScheduler{
     }
 
     /* End the auction*/
-    async endAuction(ItemID: string){
+    async endAuction(itemID: string){
         const auction = await this.prisma.auction.findUnique({
             where:{
-                ItemID
+                itemID
             }
         });
-        if(auction && auction.HighestBidder){
+        if(auction && auction.highestBidder){
             await this.prisma.auction.update({
                 where:{
-                    ItemID
+                    itemID
                 },
                 data:{
-                    WinnerId: auction.HighestBidder
+                    winnerId: auction.highestBidder
                 }
             });
             const winner = await this.prisma.user.findUnique({
                 where:{
-                    username: auction.HighestBidder
+                    username: auction.highestBidder
                 },
                 select:{
-                    CanMessage: true
+                    canMessage: true
                 }
             });
             /* Make sure that the winner and auctioner can message each other */
-            if(winner && winner.CanMessage.includes(auction.auctionerId)){
+            if(winner && winner.canMessage.includes(auction.auctionerId)){
                 await this.prisma.user.update({
                     where:{
-                        username: auction.HighestBidder
+                        username: auction.highestBidder
                     },
                     data:{
-                        CanMessage:{push: auction.auctionerId}
+                        canMessage:{push: auction.auctionerId}
                     }
                 });
                 await this.prisma.user.update({
@@ -80,7 +80,7 @@ export class auctionScheduler{
                         username: auction.auctionerId
                     },
                     data:{
-                        CanMessage:{push: auction.HighestBidder}
+                        canMessage:{push: auction.highestBidder}
                     }
                 });
             }
