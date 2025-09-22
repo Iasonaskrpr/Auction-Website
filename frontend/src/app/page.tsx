@@ -1,23 +1,14 @@
 "use client";
 
 import { useState } from "react";
-
-/* 
-  Color Palette:
-  #333030
-  #423d4d
-  #4d5966
-  #667f59
-  #88985b
-  #b3b37e
-  #d8ceae
-  #f0f0e4
-
-
-*/
+import CountrySelect from "../components/CountrySelect";
+import { useRouter } from "next/navigation";
+const API_URL = "https://localhost:3333/api/auth";
 
 export default function Page() {
     const [mode, setMode] = useState<"signin" | "signup">("signin");
+    const [errorMessage, setErrorMessage] = useState<string>("");
+    const router = useRouter();
 
     const theme = {
         text: "text-[#f0f0e4]",
@@ -37,23 +28,105 @@ export default function Page() {
         buttonCursor: "cursor-pointer",
     };
 
+    const handleSignIn = async (e: React.FormEvent<HTMLFormElement>) => {
+        e.preventDefault();
+        setErrorMessage("");
+
+        const form = new FormData(e.currentTarget);
+        const payload = {
+            identifier: form.get("username"),
+            password: form.get("password"),
+        };
+
+        try {
+            const res = await fetch(`${API_URL}/local/signin`, {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                credentials: "include",
+                body: JSON.stringify(payload),
+            });
+
+            const data = await res.json().catch(() => null);
+
+            if (!res.ok) {
+                const message = Array.isArray(data?.message)
+                    ? data.message[0]
+                    : data?.message || "Unknown error";
+                setErrorMessage(message);
+                return;
+            }
+
+
+
+            router.push("/home");
+        } catch (error) {
+            setErrorMessage("Failed to sign in: " + error);
+        }
+    };
+
+    const handleSignUp = async (e: React.FormEvent<HTMLFormElement>) => {
+        e.preventDefault();
+        setErrorMessage("");
+
+        const form = new FormData(e.currentTarget);
+        const payload = {
+            username: form.get("username"),
+            password: form.get("password"),
+            firstName: form.get("firstName"),
+            middleName: form.get("middleName") || null,
+            lastName: form.get("lastName"),
+            email: form.get("email"),
+            phone: form.get("phone"),
+            country: form.get("country"),
+            afm: form.get("taxId"),
+            address: form.get("address"),
+            postcode: form.get("postalCode"),
+        };
+
+        try {
+            const res = await fetch(`${API_URL}/local/signup`, {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                credentials: "include",
+                body: JSON.stringify(payload),
+            });
+
+            const data = await res.json().catch(() => null);
+
+            if (!res.ok) {
+                const message = Array.isArray(data?.message)
+                    ? data.message[0]
+                    : data?.message || "Unknown error";
+                setErrorMessage(message);
+                return;
+            }
+
+            router.push("/home");
+        } catch (error) {
+            setErrorMessage("Failed to sign up: " + error);
+        }
+    };
+
     return (
-        <div className="flex h-screen w-screen">
-            {/* Left Panel */}
+        <div className="flex flex-col lg:flex-row h-screen w-screen">
+            {/* Left panel (full screen on mobile) */}
             <div
-                className={`${theme.panelBg} w-1/3 flex flex-col justify-center items-center p-10 shadow-lg`}
+                className={`${theme.panelBg} w-full lg:w-1/3 flex flex-col justify-center items-center p-6 sm:p-8 lg:p-10 shadow-lg h-full`}
             >
                 <h1
-                    className={`text-4xl font-extrabold mb-8 ${theme.capitalText} text-center`}
+                    className={`text-3xl sm:text-4xl font-extrabold mb-6 sm:mb-8 ${theme.capitalText} text-center`}
                 >
                     {mode === "signin" ? "Welcome Back" : "Create an Account"}
                 </h1>
 
-                {/* Toggle Buttons */}
-                <div className="flex gap-4 mb-8">
+                {/* Toggle buttons */}
+                <div className="flex gap-4 mb-6 sm:mb-8">
                     <button
-                        onClick={() => setMode("signin")}
-                        className={`px-5 py-2 rounded-full transition ${
+                        onClick={() => {
+                            setMode("signin");
+                            setErrorMessage("");
+                        }}
+                        className={`px-4 sm:px-5 py-2 rounded-full transition ${
                             mode === "signin"
                                 ? theme.toggleActive
                                 : theme.toggleInactive
@@ -62,8 +135,11 @@ export default function Page() {
                         Sign In
                     </button>
                     <button
-                        onClick={() => setMode("signup")}
-                        className={`px-5 py-2 rounded-full transition ${
+                        onClick={() => {
+                            setMode("signup");
+                            setErrorMessage("");
+                        }}
+                        className={`px-4 sm:px-5 py-2 rounded-full transition ${
                             mode === "signup"
                                 ? theme.toggleActive
                                 : theme.toggleInactive
@@ -73,57 +149,53 @@ export default function Page() {
                     </button>
                 </div>
 
-                {/* Form */}
+                {/* Forms */}
                 {mode === "signin" ? (
-                    <div className="w-full max-w-md">
-                        <form className="flex flex-col gap-4">
+                    <div className="w-full max-w-sm sm:max-w-md">
+                        <form
+                            className="flex flex-col gap-4"
+                            onSubmit={handleSignIn}
+                        >
                             <input
                                 type="text"
                                 placeholder="Username"
+                                name="username"
                                 className={theme.input}
                             />
                             <input
                                 type="password"
                                 placeholder="Password"
+                                name="password"
                                 className={theme.input}
                             />
                             <button
                                 type="submit"
                                 className={`${theme.primary} ${theme.primaryText} py-3 rounded-lg ${theme.hoverPrimary} transition font-semibold ${theme.buttonCursor}`}
-                                onClick={(e) => {
-                                    e.preventDefault();
-                                    window.location.href = "/home";
-                                }}
                             >
                                 Sign In
                             </button>
                         </form>
-
-                        <div className="flex flex-row justify-between">
-                            <button
-                                className={`mt-6 ${theme.guestText} font-medium ${theme.buttonCursor}`}
-                                onClick={() => (window.location.href = "/forgot-password")}
-                            >
-                                Forgot Password?
-                            </button>
-                            <button
-                                className={`mt-6 ${theme.guestText} font-medium ${theme.buttonCursor}`}
-                                onClick={() => (window.location.href = "/buyerView")}
-                            >
-                                Continue as guest
-                            </button>
-                        </div>
+                        {errorMessage && (
+                            <p className="text-red-600 mt-2 text-sm sm:text-base">
+                                {errorMessage}
+                            </p>
+                        )}
                     </div>
                 ) : (
-                    <div className="w-full max-w-md flex flex-col">
+                    <form
+                        className="w-full max-w-sm sm:max-w-md flex flex-col"
+                        onSubmit={handleSignUp}
+                    >
                         <div className="flex-1 overflow-y-auto flex flex-col gap-4 mb-4 max-h-[60vh]">
                             <input
                                 type="text"
                                 placeholder="Username"
+                                name="username"
                                 className={theme.input}
                             />
                             <input
                                 type="password"
+                                name="password"
                                 placeholder="Password"
                                 className={theme.input}
                             />
@@ -134,56 +206,74 @@ export default function Page() {
                             />
                             <input
                                 type="text"
+                                name="firstName"
                                 placeholder="First Name"
                                 className={theme.input}
                             />
                             <input
                                 type="text"
+                                name="middleName"
+                                placeholder="Middle Name (Optional)"
+                                className={theme.input}
+                            />
+                            <input
+                                type="text"
+                                name="lastName"
                                 placeholder="Last Name"
                                 className={theme.input}
                             />
                             <input
                                 type="email"
+                                name="email"
                                 placeholder="Email"
                                 className={theme.input}
                             />
                             <input
                                 type="text"
+                                name="phone"
                                 placeholder="Phone Number"
                                 className={theme.input}
                             />
-                            <input
-                                type="text"
-                                placeholder="Country"
+                            <CountrySelect
+                                name="country"
                                 className={theme.input}
                             />
                             <input
                                 type="text"
-                                placeholder="City"
+                                name="address"
+                                placeholder="Address"
                                 className={theme.input}
                             />
                             <input
                                 type="text"
+                                name="taxId"
                                 placeholder="Tax ID (ΑΦΜ)"
+                                className={theme.input}
+                            />
+                            <input
+                                type="text"
+                                name="postalCode"
+                                placeholder="Postal Code"
                                 className={theme.input}
                             />
                         </div>
                         <button
                             type="submit"
                             className={`${theme.secondary} ${theme.secondaryText} py-3 rounded-lg ${theme.hoverSecondary} transition font-semibold ${theme.buttonCursor} w-full`}
-                            onClick={(e) => {
-                                e.preventDefault();
-                                window.location.href = "/home";
-                            }}
                         >
                             Sign Up
                         </button>
-                    </div>
+                        {errorMessage && (
+                            <p className="text-red-600 mt-2 text-sm sm:text-base">
+                                {errorMessage}
+                            </p>
+                        )}
+                    </form>
                 )}
             </div>
 
-            {/* Right Panel */}
-            <div className={`${theme.background} w-2/3`}></div>
+            {/* Right panel (only visible on large screens) */}
+            <div className={`${theme.background} hidden lg:block w-2/3`} />
         </div>
     );
 }

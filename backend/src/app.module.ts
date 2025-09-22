@@ -4,6 +4,7 @@ import { AppService } from './app.service';
 import { ConfigModule } from '@nestjs/config';
 import { PrismaModule } from './prisma/prisma.module';
 import { AuthModule } from './auth/auth.module';
+import { MeModule } from './me/me.module';
 import { APP_GUARD } from '@nestjs/core';
 import { AtGuard } from './common/guards';
 import { AdminModule } from './admin/admin.module';
@@ -21,6 +22,7 @@ import { MessagesModule } from './messages/messages.module';
             ConfigModule.forRoot({ isGlobal: true }), 
             AdminModule, 
             AuctionModule,
+            MeModule,
             ThrottlerModule.forRoot([{ttl: 60000,limit: 50, }]), 
             UserModule,
             ScheduleModule.forRoot(),

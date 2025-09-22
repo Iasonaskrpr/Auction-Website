@@ -3,12 +3,13 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "dev": "next dev",
+    "dev": "next dev --experimental-https --experimental-https-key ./cert/localhost.key --experimental-https-cert ./cert/localhost.crt",
     "build": "next build",
     "start": "next start",
     "lint": "eslint"
   },
   "dependencies": {
+    "i18n-iso-countries": "^7.14.0",
     "next": "^15.5.2",
     "react": "19.1.0",
     "react-dom": "19.1.0"

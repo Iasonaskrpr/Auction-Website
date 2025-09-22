@@ -8,7 +8,6 @@ export class SignInDto{
     @IsUsernameOrEmail()
     identifier: string;
 
-    @IsNotEmpty()
     @IsPassword()
     password: string
 }

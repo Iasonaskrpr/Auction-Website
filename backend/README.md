@@ -84,7 +84,10 @@ npm run start:dev
 - #### POST
     - `https://localhost:3333/api/rating/GiveBuyerRating/:auctionId`
     - `https://localhost:3333/api/rating/GiveSellerRating/:auctionId`
-
+### Me: 
+- #### GET
+    - `https://localhost:3333/api/me/myInfo`
+    - `https://localhost:3333/api/me/myAuctions`
 ### User: 
 - #### GET
     - `https://localhost:3333/api/user/:username`

@@ -38,7 +38,7 @@ export class SeedService {
                 where: { username },
             });
             if (!existing) {
-                const hashedPassword = await argon2.hash('Passw0rd!');
+                const hashedPassword = await argon2.hash('111111'); /* FOR TEST ONLY!!! */
 
                 /* Create the user */
                 if (i === 1) {
