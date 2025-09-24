@@ -15,4 +15,5 @@ export class MeController {
     async getMyInfo(@GetCurrentUser("sub") userId: string){
         return await this.meService.getMyInfo(userId);
     }
+    
 }

@@ -1,113 +1,165 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import {
+    fetchWithAuth,
+    logout,
+    approveUser,
+    approveAllUsers,
+    deleteUsers,
+    downloadXML,
+} from "@/apiClient";
+import { useRouter } from "next/navigation";
 
 type User = {
     id: number;
     username: string;
     firstName: string;
     lastName: string;
+    isVerified: boolean;
+};
+
+const colors = {
+    dark: "#333030",
+    deepPurple: "#423d4d",
+    blueGray: "#4d5966",
+    oliveDark: "#667f59",
+    oliveLight: "#88985b",
+    tanDark: "#b3b37e",
+    tanLight: "#d8ceae",
+    offWhite: "#f0f0e4",
 };
 
 export default function AdminPage() {
-    const colors = {
-        dark: "#333030",
-        deepPurple: "#423d4d",
-        blueGray: "#4d5966",
-        oliveDark: "#667f59",
-        oliveLight: "#88985b",
-        tanDark: "#b3b37e",
-        tanLight: "#d8ceae",
-        offWhite: "#f0f0e4",
-    };
+    const [users, setUsers] = useState<User[]>([]);
+    const [loading, setLoading] = useState(true);
+    const [error, setError] = useState<string | null>(null);
 
-    const [users] = useState<User[]>([
-        { id: 1, username: "john_doe", firstName: "John", lastName: "Doe" },
-        { id: 2, username: "jane_smith", firstName: "Jane", lastName: "Smith" },
-        { id: 3, username: "alex_jones", firstName: "Alex", lastName: "Jones" },
-        {
-            id: 4,
-            username: "emily_white",
-            firstName: "Emily",
-            lastName: "White",
-        },
-        {
-            id: 5,
-            username: "michael_brown",
-            firstName: "Michael",
-            lastName: "Brown",
-        },
-        {
-            id: 6,
-            username: "sarah_clark",
-            firstName: "Sarah",
-            lastName: "Clark",
-        },
-        { id: 7, username: "david_lee", firstName: "David", lastName: "Lee" },
-        {
-            id: 8,
-            username: "lisa_martin",
-            firstName: "Lisa",
-            lastName: "Martin",
-        },
-        {
-            id: 9,
-            username: "chris_evans",
-            firstName: "Chris",
-            lastName: "Evans",
-        },
-        {
-            id: 10,
-            username: "nina_wilson",
-            firstName: "Nina",
-            lastName: "Wilson",
-        },
-    ]);
+    const router = useRouter();
+
+    useEffect(() => {
+        (async () => {
+            try {
+                const data = await fetchWithAuth("/admin/users");
+                setUsers(data);
+            } catch (err: any) {
+                setError(`Failed to fetch users: ${err.message || err}`);
+            } finally {
+                setLoading(false);
+            }
+        })();
+    }, []);
+
+    const handleLogout = async () => {
+        try {
+            await logout();
+            router.push("/");
+        } catch {
+            alert("Logout failed. Please try again.");
+        }
+    };
 
     const handleClick = (user: User) => {
-        window.location.href = "/admin/user/" + user.username;
+        router.push(`/admin/user/${user.username}`);
     };
+
+    const handleApproveUser = async (username: string) => {
+        try {
+            await approveUser([username]);
+            setUsers(
+                users.map((u) =>
+                    u.username === username ? { ...u, isVerified: true } : u
+                )
+            );
+        } catch (err: any) {
+            alert("Failed to approve user: " + (err.message || err));
+        }
+    };
+
+    const handleDeleteUser = async (username: string) => {
+        if (!confirm("Are you sure you want to delete this user?")) return;
+        try {
+            await deleteUsers([username]);
+            setUsers(users.filter((u) => u.username !== username));
+        } catch (err: any) {
+            alert("Failed to delete user: " + (err.message || err));
+        }
+    };
+
+    const handleApproveAll = async () => {
+        try {
+            await approveAllUsers();
+            setUsers(users.map((u) => ({ ...u, isVerified: true })));
+        } catch (err: any) {
+            alert("Failed to approve all users: " + (err.message || err));
+        }
+    };
+
+    const handleDownload = async () => {
+        try {
+            const xmlData = await downloadXML();
+            const blob = new Blob([xmlData], { type: "application/xml" });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement("a");
+            a.href = url;
+            a.download = "auctions.xml";
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+            
+        } catch (err: any) {
+            alert("Failed to download XML: " + (err.message || err));
+        }
+    };
+
+
+    if (loading)
+        return <p style={{ color: colors.blueGray }}>Loading users...</p>;
+    if (error) return <p style={{ color: "red" }}>{error}</p>;
 
     return (
         <div
-            className="min-h-screen p-10"
+            className="min-h-screen p-4 sm:p-10"
             style={{ backgroundColor: colors.offWhite }}
         >
             {/* Admin Greeting + Buttons */}
-            <div className="mb-8 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+            <div className="mb-4 sm:mb-8 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
                 <h1
                     className="text-3xl font-bold"
                     style={{ color: colors.dark }}
                 >
                     Welcome, Admin!
                 </h1>
-                <div className="flex gap-4">
+                <div className="flex gap-4 flex-wrap">
                     <button
-                        className="bg-[#4d5966] text-white py-2 px-4 rounded-lg font-semibold transition-colors cursor-pointer hover:bg-[#423d4d]"
-                        onClick={(e) => {
-                            /* BACKEND INTEGRATION HERE */
-                            e.preventDefault();
-                            alert("Downloading XML...");
-                        }}
+                        className="bg-[#4d5966] text-white py-2 px-4 rounded-lg font-semibold transition-colors hover:bg-[#423d4d]"
+                        onClick={handleDownload}
                     >
                         Download XML
                     </button>
                     <button
-                        className="bg-[#4d5966] text-white py-2 px-4 rounded-lg font-semibold transition-colors cursor-pointer hover:bg-[#423d4d]"
-                        onClick={(e) => {
-                            /* BACKEND INTEGRATION HERE */
-                            e.preventDefault();
-                            window.location.href = "/";
-                        }}
+                        className="bg-[#4d5966] text-white py-2 px-4 rounded-lg font-semibold transition-colors hover:bg-[#423d4d]"
+                        onClick={handleLogout}
                     >
                         Log Out
                     </button>
                 </div>
             </div>
 
-            {/* User List Container */}
+            {/* Approve All Button */}
+            <div className="mb-4 flex justify-end">
+                <button
+                    className="bg-green-600 text-white py-2 px-4 rounded-lg font-semibold hover:bg-green-700 transition-colors"
+                    onClick={handleApproveAll}
+                >
+                    Approve All
+                </button>
+            </div>
+
+            {/* User List */}
             <div
-                className="max-w-3xl mx-auto rounded-2xl shadow-lg p-6 h-[70vh] flex flex-col"
+                className="max-w-3xl mx-auto rounded-2xl shadow-lg p-4 sm:p-6 h-[70vh] flex flex-col"
                 style={{ backgroundColor: colors.tanLight }}
             >
                 <h2
@@ -116,38 +168,55 @@ export default function AdminPage() {
                 >
                     User List
                 </h2>
-
-                <div className="overflow-y-auto flex-1 pr-4">
+                <div className="overflow-y-auto flex-1 pr-2 sm:pr-4">
                     <ul className="space-y-2">
                         {users.map((user) => (
                             <li
-                                key={user.id}
-                                onClick={() => handleClick(user)}
-                                className="py-3 px-4 cursor-pointer rounded-lg border transition"
+                                key={user.username}
+                                className="py-3 px-4 rounded-lg border flex justify-between items-center hover:bg-[#667f59] cursor-pointer"
                                 style={{
                                     borderColor: colors.oliveLight,
                                     borderWidth: "2px",
                                 }}
-                                onMouseEnter={(e) =>
-                                    (e.currentTarget.style.backgroundColor =
-                                        colors.oliveLight)
-                                }
-                                onMouseLeave={(e) =>
-                                    (e.currentTarget.style.backgroundColor =
-                                        "transparent")
-                                }
+                                onClick={() => handleClick(user)}
                             >
-                                <div
-                                    style={{ color: colors.dark }}
-                                    className="font-medium"
-                                >
-                                    {user.username}
+                                <div className="flex flex-col sm:flex-row sm:items-center gap-2">
+                                    <div
+                                        style={{ color: colors.dark }}
+                                        className="font-medium"
+                                    >
+                                        {user.username}
+                                    </div>
+                                    <div
+                                        style={{ color: colors.oliveDark }}
+                                        className="text-sm"
+                                    >
+                                        {user.firstName} {user.lastName}
+                                    </div>
                                 </div>
-                                <div
-                                    style={{ color: colors.oliveDark }}
-                                    className="text-sm"
-                                >
-                                    {user.firstName} {user.lastName}
+                                <div className="flex gap-2 mt-2 sm:mt-0">
+                                    {!user.isVerified && (
+                                        <button
+                                            className="bg-green-500 text-white px-3 py-1 rounded hover:bg-green-600 transition-colors"
+                                            onClick={(e) => {
+                                                e.stopPropagation();
+                                                handleApproveUser(
+                                                    user.username
+                                                );
+                                            }}
+                                        >
+                                            Approve
+                                        </button>
+                                    )}
+                                    <button
+                                        className="bg-red-500 text-white px-3 py-1 rounded hover:bg-red-600 transition-colors"
+                                        onClick={(e) => {
+                                            e.stopPropagation();
+                                            handleDeleteUser(user.username);
+                                        }}
+                                    >
+                                        X
+                                    </button>
                                 </div>
                             </li>
                         ))}

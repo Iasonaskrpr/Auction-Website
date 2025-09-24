@@ -56,9 +56,9 @@ export default function Page() {
                 return;
             }
 
-
-
             router.push("/home");
+
+
         } catch (error) {
             setErrorMessage("Failed to sign in: " + error);
         }
@@ -175,6 +175,14 @@ export default function Page() {
                                 Sign In
                             </button>
                         </form>
+
+                            <a
+                                href="/forgot-password"
+                                className={`mt-4 ${theme.guestText} block text-center`}
+                            >
+                                Forgot Password?
+                            </a>
+                            
                         {errorMessage && (
                             <p className="text-red-600 mt-2 text-sm sm:text-base">
                                 {errorMessage}

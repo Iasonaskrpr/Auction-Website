@@ -1,46 +1,61 @@
-import { ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
+import {
+    ForbiddenException,
+    Injectable,
+    NotFoundException,
+} from '@nestjs/common';
 import { SignInDto, SignUpDto } from './dto';
 import { PrismaService } from 'src/prisma/prisma.service';
 import { ConfigService } from '@nestjs/config';
-import * as argon from "argon2";
+import * as argon from 'argon2';
 import { PrismaClientKnownRequestError } from '@prisma/client/runtime/library';
 import { Tokens } from './types';
 import { JwtService } from '@nestjs/jwt';
 
-
-
 @Injectable()
 export class AuthService {
-    constructor(private prisma: PrismaService, private config: ConfigService,private jwtService: JwtService) {}
+    constructor(
+        private prisma: PrismaService,
+        private config: ConfigService,
+        private jwtService: JwtService,
+    ) {}
 
     /* Create JWT tokens (access and refresh) */
-    async signToken(username: string,email: string,isVerified: boolean,role: string){
-        const [at,rt] = await Promise.all([
-            this.jwtService.signAsync({
-            sub: username,
-            email,
-            isVerified,
-            role
-            },{
-                secret: this.config.get<string>('JWT_AT_SECRET'),
-                expiresIn: 60 *15,
-            }
+    async signToken(
+        username: string,
+        email: string,
+        isVerified: boolean,
+        role: string,
+    ) {
+        const [at, rt] = await Promise.all([
+            this.jwtService.signAsync(
+                {
+                    sub: username,
+                    email,
+                    isVerified,
+                    role,
+                },
+                {
+                    secret: this.config.get<string>('JWT_AT_SECRET'),
+                    expiresIn: 60 * 15,
+                },
             ),
-            this.jwtService.signAsync({
-                sub: username,
-                email,
-                isVerified,
-                role
-                },{
+            this.jwtService.signAsync(
+                {
+                    sub: username,
+                    email,
+                    isVerified,
+                    role,
+                },
+                {
                     secret: this.config.get<string>('JWT_RT_SECRET'),
                     expiresIn: 60 * 60 * 24 * 7,
-                }
-            )
+                },
+            ),
         ]);
         return {
             access_token: at,
-            refresh_token: rt
-        }
+            refresh_token: rt,
+        };
     }
 
     /* Sign in as user */
@@ -70,12 +85,16 @@ export class AuthService {
         }
 
         /* If password is valid, sign tokens */
-        const tokens = await this.signToken(user.username,user.email,user.isVerified,user.role);
+        const tokens = await this.signToken(
+            user.username,
+            user.email,
+            user.isVerified,
+            user.role,
+        );
 
         /* Update refresh token in database */
-        await this.updateRt(user.username,tokens.refresh_token);
+        await this.updateRt(user.username, tokens.refresh_token);
         return tokens;
-        
     }
 
     /* Sign up as a new user */
@@ -85,12 +104,12 @@ export class AuthService {
             /* Passwords are hashed using argon2 */
             const hash = await argon.hash(dto.password);
             const user = await this.prisma.user.create({
-                data:{
+                data: {
                     username: dto.username,
                     email: dto.email,
                     hash,
-                    info:{
-                        create:{
+                    info: {
+                        create: {
                             firstName: dto.firstName,
                             lastName: dto.lastName,
                             phone: dto.phone,
@@ -102,99 +121,127 @@ export class AuthService {
                         },
                     },
                 },
-                
             });
             /* Sign tokens */
-            const tokens = await this.signToken(user.username,user.email,user.isVerified,user.role);
+            const tokens = await this.signToken(
+                user.username,
+                user.email,
+                user.isVerified,
+                user.role,
+            );
             /* Update refresh token in database */
-            await this.updateRt(user.username,tokens.refresh_token);
+            await this.updateRt(user.username, tokens.refresh_token);
             return tokens;
+        } catch (error) {
+            /* Known Prisma unique constraint violation */
+            if (
+                error instanceof PrismaClientKnownRequestError &&
+                error.code === 'P2002'
+            ) {
+                throw new ForbiddenException(
+                    `A user with that email or username already exists`,
+                );
+            }
+            /* For any other error */
+            throw new ForbiddenException('Something went wrong');
         }
-       catch (error) {
-        /* Known Prisma unique constraint violation */
-        if (error instanceof PrismaClientKnownRequestError && error.code === 'P2002') {
-            throw new ForbiddenException(`A user with that email or username already exists`);
-        }
-        /* For any other error */
-        throw new ForbiddenException('Something went wrong');
-    }
     }
 
     /* Update refresh token */
-    async updateRt(username: string,rt: string){
+    async updateRt(username: string, rt: string) {
         const rtHash = await argon.hash(rt);
-            await this.prisma.user.update({
-                where:{
-                    username: username,
-                },
-                data:{
-                    hashedRefreshToken: rtHash,
-                }
-            });
+        await this.prisma.user.update({
+            where: {
+                username: username,
+            },
+            data: {
+                hashedRefreshToken: rtHash,
+            },
+        });
     }
 
     /* Logout user */
-    async logout(username: string){
+    async logout(username: string) {
         await this.prisma.user.updateMany({
-            where:{
+            where: {
                 username: username,
-                hashedRefreshToken:{
-                    not:null
-                }
+                hashedRefreshToken: {
+                    not: null,
+                },
             },
-            data:{
-                hashedRefreshToken:null
-            }
-        },)
+            data: {
+                hashedRefreshToken: null,
+            },
+        });
     }
 
     /* Refresh tokens */
-    async refresh(username: string, rt: string){
+    async refresh(username: string, rt: string) {
         /* Find user by username */
         const user = await this.prisma.user.findUnique({
-            where:{
-                username:username
-            }
+            where: {
+                username: username,
+            },
         });
-        if(!user || !user.hashedRefreshToken) throw new ForbiddenException("Access Denied")
+        if (!user || !user.hashedRefreshToken)
+            throw new ForbiddenException('Access Denied');
         const matches = await argon.verify(user.hashedRefreshToken, rt);
-        if(!matches) throw new ForbiddenException("Access Denied")
+        if (!matches) throw new ForbiddenException('Access Denied');
         /* If refresh token is valid, sign new tokens */
-        const tokens = await this.signToken(user.username,user.email,user.isVerified,user.role);
-        await this.updateRt(user.username,tokens.refresh_token);
+        const tokens = await this.signToken(
+            user.username,
+            user.email,
+            user.isVerified,
+            user.role,
+        );
+        await this.updateRt(user.username, tokens.refresh_token);
         return tokens;
     }
 
     /* Forgot password */
-    async forgotPassword(dto: SignInDto){
-        /* Find user by username or email and set passwordChange to true and store the new hashed password in newPassword field */
+    async forgotPassword(dto: SignInDto) {
+        /** Hash new password */
         const newPwHash = await argon.hash(dto.password);
+
         try {
+            /** Try updating by username */
             await this.prisma.user.update({
                 where: { username: dto.identifier },
                 data: {
-                    passwordChange: true,
-                    newPassword: newPwHash,
+                    hash: newPwHash,
+                    isVerified: false, // user must be re-approved
                 },
             });
-            return {message:"Password change is pending approval by an admin"}
-        } 
-        catch (error) {
-            if (error instanceof this.prisma.PrismaClientKnownRequestError && error.code === 'P2025' ) {
+
+            return { message: 'Password updated. Awaiting admin re-approval.' };
+        } catch (error) {
+            if (
+                error instanceof this.prisma.PrismaClientKnownRequestError &&
+                error.code === 'P2025'
+            ) {
                 try {
-                    /* Find user by email */
+                    /** Try updating by email */
                     await this.prisma.user.update({
-                    where: { email: dto.identifier },
-                    data: {
-                        passwordChange: true,
-                        newPassword: newPwHash,
-                    },
+                        where: { email: dto.identifier },
+                        data: {
+                            hash: newPwHash,
+                            isVerified: false, // user must be re-approved
+                        },
                     });
-                    return {message:"Password change is pending approval by an admin"}
-                } 
-                catch (err) {
-                    if (err instanceof this.prisma.PrismaClientKnownRequestError && err.code === 'P2025') {
-                        throw new NotFoundException(`User with identifier ${dto.identifier} not found`,);
+
+                    return {
+                        message:
+                            'Password updated. Awaiting admin re-approval.',
+                    };
+                } catch (err) {
+                    if (
+                        err instanceof
+                            this.prisma.PrismaClientKnownRequestError &&
+                        err.code === 'P2025'
+                    ) {
+                        throw new NotFoundException(
+                            `User with identifier ${dto.identifier} not found`,
+                        );
                     }
                     throw err;
                 }

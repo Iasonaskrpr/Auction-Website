@@ -7,6 +7,7 @@ import {
     Query,
     UseGuards,
 } from '@nestjs/common';
+import { Param } from '@nestjs/common/decorators';
 import { RolesGuard } from 'src/common/guards';
 import { roles, Roles } from 'src/common/roles';
 import { AdminService } from './admin.service';
@@ -40,13 +41,6 @@ export class AdminController {
         return {
             message: 'Deleted ' + response.count + ' users',
         };
-    }
-
-    /* Make a user an admin */
-    @Patch('makeAdmin')
-    @roles(Roles.ADMIN)
-    async makeAdmin(@Body() dto: AdminOpsDto) {
-        return this.adminService.makeUserAdmin(dto);
     }
 
     /* Approve users */
@@ -86,13 +80,6 @@ export class AdminController {
         return await this.adminService.getUnverifiedUsers();
     }
 
-    /* Confirm password change */
-    @Patch('confirmPwdChange')
-    @roles(Roles.ADMIN)
-    async confirmPwdChange(@Body() dto: AdminOpsDto) {
-        return await this.adminService.confirmPwdChange(dto);
-    }
-
     /* Edit user details */
     @Patch('editUser')
     @roles(Roles.ADMIN)
@@ -101,9 +88,17 @@ export class AdminController {
     }
 
     /* Download auction data with valid auction ID*/
-    @Get('downloadAuction')
+    @Get('downloadAuctions')
     @roles(Roles.ADMIN)
-    async downloadAuction(@Query('id') auctionId: string) {
-        return await this.adminService.downloadAuction(auctionId);
+    async downloadAuctions() {
+        return await this.adminService.downloadAuctions();
+    }
+
+    
+    /* Get all of the information of a user */
+    @Get('users/:username')
+    @roles(Roles.ADMIN)
+    async getUserInfo(@Param('username') username: string) {
+        return await this.adminService.getUserInfo(username);
     }
 }

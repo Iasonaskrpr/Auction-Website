@@ -1,6 +1,6 @@
 "use client";
 
-import {getCurrentUserInfo} from "@/authClient";
+import {getCurrentUserInfo} from "@/apiClient";
 import { useEffect, useState } from "react";
 
 

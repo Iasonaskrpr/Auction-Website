@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { logout } from "@/authClient";
+import { logout } from "@/apiClient";
 import { useRouter } from "next/navigation";
 
 export default function BuyerView() {

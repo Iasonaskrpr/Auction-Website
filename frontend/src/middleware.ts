@@ -1,24 +1,66 @@
+import { jwtDecode } from "jwt-decode";
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 
+type JwtPayload = {
+    sub: string;
+    email: string;
+    isVerified?: boolean;
+    role?: string;
+};
+
 export function middleware(request: NextRequest) {
-  const token = request.cookies.get("refresh_token")?.value;
-  const { pathname } = request.nextUrl;
+    const refresh_token = request.cookies.get("refresh_token")?.value;
+    const access_token = request.cookies.get("access_token")?.value;
+    const { pathname } = request.nextUrl;
 
-  // If the user is logged in, redirect from / (auth page) → /home
-  if (token && pathname === "/") {
-    return NextResponse.redirect(new URL("/home", request.url));
-  }
+    /** Not logged in → redirect to login */
+    if (!refresh_token && pathname !== "/") {
+        return NextResponse.redirect(new URL("/", request.url));
+    }
 
-  // If the user is NOT logged in, block access to /home
-  if (!token && (pathname === "/home" || pathname.startsWith("/home/"))) {
-    return NextResponse.redirect(new URL("/", request.url));
-  }
+    /** Logged in and trying to access login page → go to home */
+    if (refresh_token && pathname === "/") {
+        return NextResponse.redirect(new URL("/home", request.url));
+    }
 
-  return NextResponse.next();
+    /** Logged in → decode JWT */
+    if (refresh_token && access_token) {
+        try {
+            const payload = jwtDecode<JwtPayload>(access_token);
+
+            if (!payload.isVerified && pathname !== "/pending-user") {
+                return NextResponse.redirect(
+                    new URL("/pending-user", request.url)
+                );
+            }
+
+            if (payload.isVerified && pathname === "/pending-user") {
+                return NextResponse.redirect(new URL("/home", request.url));
+            }
+
+            if (payload.role !== "ADMIN" && pathname.startsWith("/admin")) {
+                return NextResponse.redirect(new URL("/home", request.url));
+            }
+
+            if (payload.role === "ADMIN" && !pathname.startsWith("/admin")) {
+                return NextResponse.redirect(new URL("/admin", request.url));
+            }
+        } catch {
+            /** Bad token → let it fall through */
+            return NextResponse.redirect(new URL("/", request.url));
+        }
+    }
+
+    return NextResponse.next();
 }
-
-// Only run middleware on / and /home
 export const config = {
-  matcher: ["/", "/home", "/home/:path*"],
+    matcher: [
+        "/",
+        "/home",
+        "/home/:path*",
+        "/pending-user",
+        "/admin/:path*",
+        "/admin",
+    ],
 };

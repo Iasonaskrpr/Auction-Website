@@ -36,17 +36,16 @@ npm run start:dev
 - Detailed explanation of each route function in the code comments
 ### Admin: 
 - #### GET
-    - `https://localhost:3333/api/admin/users`
-    - `https://localhost:3333/api/admin/getUnverifiedUsers`
-    - `https://localhost:3333/api/admin/downloadAuction`
+    - `https://localhost:3333/api/admin/users` ✅
+    - `https://localhost:3333/api/admin/users/:username` ✅
+    - `https://localhost:3333/api/admin/getUnverifiedUsers` ✅
+    - `https://localhost:3333/api/admin/downloadAuctions` ✅
 - #### PATCH
-    - `https://localhost:3333/api/admin/makeAdmin`
-    - `https://localhost:3333/api/admin/approveUser`
-    - `https://localhost:3333/api/admin/approveAll`
-    - `https://localhost:3333/api/admin/confirmPwdChange`
-    - `https://localhost:3333/api/admin/editUser`
+    - `https://localhost:3333/api/admin/approveUser`✅
+    - `https://localhost:3333/api/admin/approveAll`✅
+    - `https://localhost:3333/api/admin/editUser` ✅
 - #### DELETE
-    - `https://localhost:3333/api/admin/delete`
+    - `https://localhost:3333/api/admin/delete` ✅
 
 ### Auction: 
 - #### GET
@@ -65,12 +64,12 @@ npm run start:dev
 
 ### Auth: 
 - #### POST
-    - `https://localhost:3333/api/auth/local/signin`
-    - `https://localhost:3333/api/auth/local/signup`
-    - `https://localhost:3333/api/auth/local/logout`
-    - `https://localhost:3333/api/auth/local/refresh`
+    - `https://localhost:3333/api/auth/local/signin` ✅
+    - `https://localhost:3333/api/auth/local/signup` ✅
+    - `https://localhost:3333/api/auth/local/logout` ✅
+    - `https://localhost:3333/api/auth/local/refresh`✅
 - #### PATCH
-    - `https://localhost:3333/api/auth/local/forgot`
+    - `https://localhost:3333/api/auth/local/forgot` ✅
 
 ### Messages: 
 - #### GET

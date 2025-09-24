@@ -20,47 +20,51 @@ export class AdminService {
     }
 
     /* Converts auction details from JSON to XML */
-    jsonToXml(auction: any): string {
-        /* Create the XML object*/
+    jsonToXml(auctions: any[]): string {
         const xmlObj: any = {
-            Item: {
-                $: { ItemID: auction.ItemID },
-                Name: auction.Name ?? 'Unnamed Item',
-                Category: Array.isArray(auction.Categories)
-                    ? auction.Categories
-                    : [auction.category],
-                Currently: this.formatMoney(auction.Currently),
-                First_Bid: this.formatMoney(auction.First_Bid),
-                Number_of_Bids: auction.Number_of_Bids,
-                Bids: {
-                    Bid: auction.Bids.map((b: any) => ({
-                        Bidder: {
-                            $: { Rating: b.Rating ?? 0, UserID: b.UserID },
-                            Location: b.Location ?? '',
-                            Country: b.Country ?? '',
-                        },
-                        Time: new Date(b.Time).toLocaleString(),
-                        Amount: this.formatMoney(b.Amount),
-                    })),
-                },
-                Location: auction.Location ?? '',
-                Country: auction.Country ?? '',
-                Started: new Date(auction.startedAt).toLocaleString(),
-                Ends: new Date(auction.endsAt).toLocaleString(),
-                Seller: {
-                    $: {
-                        Rating: auction.SellerRating ?? 0,
-                        UserID: auction.auctionerId ?? '',
+            Auctions: {
+                Item: auctions.map((auction) => ({
+                    $: { ItemID: auction.itemID },
+                    Name: auction.name ?? 'Unnamed Item',
+                    Category: Array.isArray(auction.category)
+                        ? auction.category
+                        : [auction.category],
+                    Currently: this.formatMoney(auction.currently),
+                    First_Bid: this.formatMoney(auction.firstBid),
+                    Number_of_Bids: auction.numberOfBids,
+                    Bids: {
+                        Bid: (auction.bids || []).map((b: any) => ({
+                            Bidder: {
+                                $: { Rating: b.rating ?? 0, UserID: b.userID },
+                                Location: b.location ?? '',
+                                Country: b.country ?? '',
+                            },
+                            Time: new Date(b.time).toLocaleString(),
+                            Amount: this.formatMoney(b.amount),
+                        })),
                     },
-                },
-                Description: auction.Description ?? '',
+                    Location:
+                        auction.lat && auction.lon
+                            ? `${auction.lat}, ${auction.lon}`
+                            : '',
+                    Started: new Date(auction.startedAt).toLocaleString(),
+                    Ends: new Date(auction.endsAt).toLocaleString(),
+                    Seller: {
+                        $: {
+                            Rating: auction.sellerRating ?? 0,
+                            UserID: auction.auctionerId ?? '',
+                        },
+                    },
+                    Description: auction.description ?? '',
+                })),
             },
         };
-        /* Create the XML builder and build the XML string */
+
         const builder = new Builder({
             headless: true,
             renderOpts: { pretty: true },
         });
+
         return builder.buildObject(xmlObj);
     }
 
@@ -75,7 +79,6 @@ export class AdminService {
                 email: true,
                 role: true,
                 isVerified: true,
-                passwordChange: true,
                 createdAt: true,
                 updatedAt: true,
                 ratingAsSeller: true,
@@ -99,22 +102,6 @@ export class AdminService {
             throw new NotFoundException('No users were able to be deleted');
         }
         return result;
-    }
-
-    /* Promotes a user to admin*/
-    async makeUserAdmin(dto: AdminOpsDto) {
-        const user = await this.prisma.user.findUnique({
-            where: { username: dto.user },
-        });
-        if (!user) throw new NotFoundException('User not found');
-
-        if (user.role && user.role == 'ADMIN')
-            throw new BadRequestException(`User is already ADMIN`);
-        await this.prisma.user.update({
-            where: { username: dto.user },
-            data: { role: 'ADMIN' },
-        });
-        return { message: `Sucessfully made ${dto.user} an ADMIN` };
     }
 
     /* Approves multiple users that are not yet verified*/
@@ -163,7 +150,6 @@ export class AdminService {
                 email: true,
                 role: true,
                 isVerified: true,
-                passwordChange: true,
                 createdAt: true,
                 updatedAt: true,
                 ratingAsSeller: true,
@@ -173,51 +159,6 @@ export class AdminService {
                 info: true,
             },
         });
-    }
-
-    /* Confirms a password change request for a user */
-    async confirmPwdChange(dto: AdminOpsDto) {
-        /* Find the user's new password */
-        const new_pwd = await this.prisma.user.findUnique({
-            where: {
-                username: dto.user,
-            },
-            select: {
-                newPassword: true,
-            },
-        });
-        if (!new_pwd || !new_pwd.newPassword) {
-            throw new NotFoundException(
-                'User was not found or user does not have a new password request',
-            );
-        }
-
-        /* Update the user's password and reset the password change request */
-        try {
-            const updatedUser = await this.prisma.user.update({
-                where: {
-                    username: dto.user,
-                },
-                data: {
-                    passwordChange: false,
-                    hash: new_pwd.newPassword,
-                    newPassword: null,
-                    hashedRefreshToken:
-                        null /* Remove the Refresh Token, to log out the user */,
-                },
-            });
-        } catch (error) {
-            if (
-                error instanceof PrismaClientKnownRequestError &&
-                error.code === 'P2025'
-            ) {
-                throw new NotFoundException(
-                    'No user found with this username or no pending password change',
-                );
-            }
-            throw error;
-        }
-        return { message: 'Password was changed successfully' };
     }
 
     /* Edits user details */
@@ -275,11 +216,8 @@ export class AdminService {
     }
 
     /* Downloads auction details in XML format, given the auction ID */
-    async downloadAuction(auctionId: string) {
-        const auction = await this.prisma.auction.findUnique({
-            where: {
-                itemID: auctionId,
-            },
+    async downloadAuctions() {
+        const auctions = await this.prisma.auction.findMany({
             select: {
                 itemID: true,
                 name: true,
@@ -295,6 +233,20 @@ export class AdminService {
                 description: true,
             },
         });
-        return this.jsonToXml(auction);
+
+        return this.jsonToXml(auctions);
+    }
+    /* Get all of the information of a user */
+    async getUserInfo(username: string) {
+        const user = await this.prisma.user.findUnique({
+            where: { username },
+            include: { info: true },
+        });
+        if (!user) {
+            throw new NotFoundException(
+                `User with username ${username} not found`,
+            );
+        }
+        return user;
     }
 }

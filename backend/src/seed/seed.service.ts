@@ -22,7 +22,6 @@ export class SeedService {
         await this.prisma.auction.deleteMany();
         await this.prisma.userInfo.deleteMany();
         await this.prisma.user.deleteMany();
-
         this.logger.log('Database cleared.');
     }
 
@@ -30,7 +29,7 @@ export class SeedService {
     async run() {
         this.logger.log('Starting user seed...');
 
-        for (let i = 1; i <= 10; i++) {
+        for (let i = 0; i < 10; i++) {
             const username = `User_${i}`;
             const email = `user${i}@gmail.com`;
 
@@ -41,10 +40,10 @@ export class SeedService {
                 const hashedPassword = await argon2.hash('111111'); /* FOR TEST ONLY!!! */
 
                 /* Create the user */
-                if (i === 1) {
+                if (i === 0) {
                     await this.prisma.user.create({
                         data: {
-                            username,
+                            username: (i == 0) ? 'admin' : username,
                             email,
                             hash: hashedPassword,
                             role: 'ADMIN',
@@ -65,7 +64,7 @@ export class SeedService {
                 /* Create the user info */
                 await this.prisma.userInfo.create({
                     data: {
-                        username,
+                        username: (i == 0) ? 'admin' : username,
                         firstName: 'User',
                         lastName: this.numberToWord(i),
                         middleName: 'Site',

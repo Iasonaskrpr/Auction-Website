@@ -4,6 +4,7 @@ import { AuthService } from "./auth.service";
 import { SignInDto, SignUpDto } from "./dto";
 import { RtGuard } from "src/common/guards/rt.guard";
 import { GetCurrentUser, Public } from "src/common/decorators";
+import { VerifiedGuard } from "src/common/guards/verified.guard";
 
 
 @Controller('auth')
@@ -25,7 +26,7 @@ export class AuthController {
             maxAge: 7 * 24 * 60 * 60 * 1000 , /* 7 days */
         });
 
-        /* Set access token cookie, short-lived (e.g., 15 min) for middleware to detect login */
+        /* Set access token cookie, short-lived */
         res.cookie('access_token', tokens.access_token, {
             httpOnly: true,
             secure: true,
@@ -67,10 +68,7 @@ export class AuthController {
     @Patch('local/forgot')
     @HttpCode(HttpStatus.OK)
     async forgotPassword(@Body() dto : SignInDto){
-        /* A password change will have to be approved by an admin to make sure the password change was not done malisciously,
-           ideally we would want to send an email to confirm the identity of the user which is standard in most websites 
-           and not have to wait for an admin to see it,
-           but in this project we don't have the ability to send emails to users, so this approach will have to do.  */
+        /* A password change will make the user unverified again, so the admin will have to approve it once the user resets their password */
         return await this.authService.forgotPassword(dto);
     }
 

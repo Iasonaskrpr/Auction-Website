@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import AuctionItem from "../../../components/AuctionItem";
-import { logout } from "@/authClient";
+import { logout } from "@/apiClient";
 import { useRouter } from "next/navigation";
 
 export default function SellerView() {
