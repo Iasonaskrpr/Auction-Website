@@ -7,8 +7,7 @@ import CountrySelect from "@/components/CountrySelect";
 import { getUserInformation, editCurrentUser } from "@/apiClient";
 
 export default function UserEditPage() {
-    
-    const params = useParams(); 
+    const params = useParams();
     const username = params.username as string;
     const [user, setUser] = useState<any>({});
     const [errorMessage, setErrorMessage] = useState("");
@@ -63,9 +62,10 @@ export default function UserEditPage() {
 
         try {
             await editCurrentUser(payload);
-            setSuccessMessage("User updated successfully!");
+            setSuccessMessage("User information updated successfully");
+            router.push("/admin");
         } catch (err: any) {
-            setErrorMessage(err.message || "Failed to update user");
+            setErrorMessage(err.message[0] || "Failed to update user info");
         }
 
     };
@@ -82,6 +82,9 @@ export default function UserEditPage() {
                 </h1>
 
                 <form className="flex flex-col gap-3" onSubmit={handleSubmit}>
+                    <h2 className={`text-lg font-semibold ${theme.capitalText}`}>
+                        Email:
+                    </h2>
                     <input
                         name="email"
                         type="email"
@@ -89,6 +92,9 @@ export default function UserEditPage() {
                         defaultValue={user.email || ""}
                         className={theme.input}
                     />
+                    <h2 className={`text-lg font-semibold ${theme.capitalText}`}>
+                        First, Middle & Last Name:
+                    </h2>
                     <input
                         name="firstName"
                         type="text"
@@ -110,6 +116,9 @@ export default function UserEditPage() {
                         defaultValue={user.info?.lastName || ""}
                         className={theme.input}
                     />
+                    <h2 className={`text-lg font-semibold ${theme.capitalText}`}>
+                        Contact & Address Information:
+                    </h2>
                     <input
                         name="phone"
                         type="text"
@@ -129,6 +138,9 @@ export default function UserEditPage() {
                         defaultValue={user.info?.address || ""}
                         className={theme.input}
                     />
+                    <h2 className={`text-lg font-semibold ${theme.capitalText}`}>
+                        Tax & Postal Information:
+                    </h2>
                     <input
                         name="taxId"
                         type="text"
@@ -146,9 +158,16 @@ export default function UserEditPage() {
 
                     <button
                         type="submit"
-                        className={`${theme.primary} ${theme.primaryText} py-3 rounded-lg ${theme.hoverPrimary} transition ${theme.buttonCursor}`}
+                        className={`cursor-pointer ${theme.primary} ${theme.primaryText} py-3 rounded-lg ${theme.hoverPrimary} transition ${theme.buttonCursor}`}
                     >
                         Save Changes
+                    </button>
+                    <button
+                        type="button"
+                        className={`cursor-pointer ${theme.secondary} ${theme.secondaryText} py-3 rounded-lg ${theme.hoverSecondary} transition ${theme.buttonCursor}`}
+                        onClick={() => router.push("/admin")}
+                    >
+                        Cancel
                     </button>
                 </form>
 

@@ -1,4 +1,9 @@
-import { BadRequestException, Injectable, InternalServerErrorException, NotFoundException } from '@nestjs/common';
+import {
+    BadRequestException,
+    Injectable,
+    InternalServerErrorException,
+    NotFoundException,
+} from '@nestjs/common';
 import { createAuctionDto, startAuctionDto, submitBidDto } from './dto';
 import { PrismaService } from 'src/prisma/prisma.service';
 import { Auction, Category } from '@prisma/client';
@@ -6,97 +11,101 @@ import { editAuctionDto } from './dto/edit-auction.dto';
 import { PrismaClientKnownRequestError } from '@prisma/client/runtime/library';
 import { auctionScheduler } from './scheduler';
 
-
 @Injectable()
 export class AuctionService {
-    constructor(private prisma: PrismaService, private scheduler: auctionScheduler) {}
+    constructor(
+        private prisma: PrismaService,
+        private scheduler: auctionScheduler,
+    ) {}
 
     /* Create a new auction for a given user */
-    async createAuction(dto: createAuctionDto, userId: string){
+    async createAuction(dto: createAuctionDto, userId: string) {
         const user = await this.prisma.user.findUnique({
-            where:{
-                username:userId
-            }
-        })
-        if(!user){
-            throw new NotFoundException("User was not found")
+            where: {
+                username: userId,
+            },
+        });
+        if (!user) {
+            throw new NotFoundException('User was not found');
+        } else if (!user.isVerified) {
+            throw new BadRequestException(
+                'User is not verified, wait for admin approval',
+            );
         }
-        else if(!user.isVerified){
-            throw new BadRequestException("User is not verified, wait for admin approval")
-        }
-        try{
+        try {
             return await this.prisma.auction.create({
-                data:{
+                data: {
                     name: dto.name,
                     lat: dto.lat,
                     lon: dto.lon,
                     description: dto.description,
                     firstBid: dto.firstBid,
                     auctionerId: userId,
-                    buyPrice: dto.buyPrice
-                }
-            })
-        }
-        catch (error) {
+                    buyPrice: dto.buyPrice,
+                    category: dto.category,
+                },
+            });
+        } catch (error) {
             if (error instanceof PrismaClientKnownRequestError) {
                 if (error.code === 'P2002') {
-                    throw new BadRequestException('An auction with this name already exists for this user.');
+                    throw new BadRequestException(
+                        'An auction with this name already exists for this user.',
+                    );
                 }
             }
-            throw error; 
+            throw error;
         }
-        
     }
 
     /* Start an auction */
-    async startAuction(dto: startAuctionDto, userId: string){
+    async startAuction(dto: startAuctionDto, userId: string) {
         const auction = await this.prisma.auction.findUnique({
-            where:{
-                itemID: dto.itemId
-            },
-            select:{
-                auctionerId: true
-            }
-        })
-        if(!auction){
-            throw new NotFoundException("Auction was not found")
-        }
-        else if(auction.auctionerId !== userId){
-            throw new BadRequestException("User does not own this auction")
-        }
-        else if(dto.startTime.getTime() < Date.now()){
-            console.log(dto.startTime.getTime(), Date.now());
-            throw new BadRequestException("Start time cannot be in the past")
-        }
-        if(dto.endTime.getTime() < dto.startTime.getTime()){
-            throw new BadRequestException("Start time cannot be earlier than end time")
-        }
-        const diff = dto.endTime.getTime() - dto.startTime.getTime();
-        if (diff < 30*60*1000){
-            throw new BadRequestException("Auction must last for at least 30 minutes")
-        }
-        const result = await this.prisma.auction.update({
-            where:{
-                itemID: dto.itemId
-            },
-            data:{
-                startedAt: dto.startTime,
-                endsAt: dto.endTime
-            },
-            select:{
-                name:true,
-                startedAt: true
-            }
-        })
+            where: { itemID: dto.itemId },
+            select: { auctionerId: true, startedAt: true, endsAt: true },
+        });
+
+        if (!auction) throw new NotFoundException('Auction was not found');
+        if (auction.auctionerId !== userId)
+            throw new BadRequestException('User does not own this auction');
+
         const now = new Date();
-        if(!result.name){
-            throw new InternalServerErrorException("Could not start auction");
+        const startTime = dto.startTime
+            ? new Date(dto.startTime.replace(' ', 'T'))
+            : new Date(Date.now() + 10 * 1000);
+
+        const endTime = new Date(dto.endTime.replace(' ', 'T'));
+
+        if (startTime.getTime() < now.getTime())
+            throw new BadRequestException('Start time cannot be in the past');
+
+        if (endTime.getTime() < startTime.getTime())
+            throw new BadRequestException(
+                'End time cannot be before start time',
+            );
+
+        if (endTime.getTime() - startTime.getTime() < 30 * 60 * 1000)
+            throw new BadRequestException(
+                'Auction must last at least 30 minutes',
+            );
+
+        const result = await this.prisma.auction.update({
+            where: { itemID: dto.itemId },
+            data: { startedAt: startTime, endsAt: endTime },
+            select: { name: true, startedAt: true },
+        });
+
+        if (!result.name)
+            throw new InternalServerErrorException(
+                'Please insert a valid name',
+            );
+
+        if (result.startedAt && result.startedAt.getTime() > now.getTime()) {
+            return {
+                message: `Auction will start at ${result.startedAt.toLocaleString()}`,
+            };
         }
-        else if(result.startedAt && result.startedAt.getTime() < now.getTime()){
-            return {message: "Auction will start at "+ result.startedAt.toLocaleString()}
-        }
-        this.scheduler.setEvent(dto.itemId, dto.endTime);
-        return {message: "Auction has started successfully"}
+        this.scheduler.setEvent(dto.itemId, endTime);
+        return { message: 'Auction has started successfully' };
     }
 
     /* Edit an auction, if it has not started yet */
@@ -105,56 +114,69 @@ export class AuctionService {
             /* Raw SQL is used to lock the auction row for update */
             const [auction] = await tx.$queryRaw<Auction[]>`
             SELECT * FROM "Auction"
-            WHERE "ItemID" = ${dto.itemId}
+            WHERE "itemID" = ${dto.itemId}
             FOR UPDATE
             `;
 
-            if (!auction) throw new BadRequestException("Auction not found");
+            if (!auction) throw new BadRequestException('Auction not found');
 
             if (auction.auctionerId !== userId) {
-                throw new BadRequestException("This user does not own this auction");
+                throw new BadRequestException(
+                    'This user does not own this auction',
+                );
             }
 
             if (auction.endsAt && auction.endsAt.getTime() < Date.now()) {
-                throw new BadRequestException("Cannot edit auction after it has ended");
+                throw new BadRequestException(
+                    'Cannot edit auction after it has ended',
+                );
             }
-            
 
             if (auction.numberOfBids > 0) {
-                throw new BadRequestException("Can't edit auction after first bid is made");
+                throw new BadRequestException(
+                    "Can't edit auction after first bid is made",
+                );
             }
 
-            if(!auction.startedAt && dto.endsAt){
-                throw new BadRequestException("Cannot set end time when auction has not started");
-            }
-
-            else if (dto.endsAt && auction.startedAt) {
-                const newDuration = dto.endsAt.getTime() - auction.startedAt.getTime();
-                if (dto.endsAt.getTime() < auction.startedAt.getTime() || newDuration < 30 * 60 * 1000) {
-                    throw new BadRequestException("Auction must last at least 30 minutes");
+            if (!auction.startedAt && auction.endsAt) {
+                throw new BadRequestException(
+                    'Cannot set end time when auction has not started',
+                );
+            } else if (auction.endsAt && auction.startedAt) {
+                const newDuration =
+                    auction.endsAt.getTime() - auction.startedAt.getTime();
+                if (
+                    auction.endsAt.getTime() < auction.startedAt.getTime() ||
+                    newDuration < 30 * 60 * 1000
+                ) {
+                    throw new BadRequestException(
+                        'Auction must last at least 30 minutes',
+                    );
                 }
             }
 
             const { itemId, ...data } = dto;
-            const edited =  await tx.auction.update({
+            console.log(data);
+            const edited = await tx.auction.update({
                 where: { itemID: itemId },
                 data: {
-                    ...data
+                    ...data,
                 },
-                select:{
-                    name: true
-                }
+                select: {
+                    name: true,
+                },
             });
-            if(!edited.name){
-                throw new InternalServerErrorException("Could not edit auction")
+            if (!edited.name) {
+                throw new InternalServerErrorException(
+                    'Please insert a valid name',
+                );
             }
 
-            if(dto.endsAt){
-                this.scheduler.changeEvent(dto.itemId,dto.endsAt);
+            if (auction.endsAt) {
+                this.scheduler.changeEvent(dto.itemId, auction.endsAt);
             }
 
-            return {message: "Edited auction " + edited.name};
-            
+            return { message: 'Edited auction ' + edited.name };
         });
     }
 
@@ -164,272 +186,320 @@ export class AuctionService {
             /* Raw SQL is used to lock the auction row for update */
             const [auction] = await tx.$queryRaw<Auction[]>`
             SELECT * FROM "Auction"
-            WHERE "ItemID" = ${dto.itemId}
+            WHERE "itemID" = ${dto.itemId}
             FOR UPDATE
             `;
 
-            if (!auction) throw new BadRequestException("Auction not found");
+            if (!auction) throw new BadRequestException('Auction not found');
 
             if (auction.auctionerId !== userId) {
-            throw new BadRequestException("This user does not own this auction");
+                throw new BadRequestException(
+                    'This user does not own this auction',
+                );
             }
 
             if (auction.numberOfBids > 0) {
-                throw new BadRequestException("Can't edit auction after first bid is made");
+                throw new BadRequestException(
+                    "Can't edit auction after first bid is made",
+                );
             }
 
             if (auction.endsAt && auction.endsAt.getTime() < Date.now()) {
-                throw new BadRequestException("Cannot delete auction after it has ended");
+                throw new BadRequestException(
+                    'Cannot delete auction after it has ended',
+                );
             }
 
-            const deleted =  await tx.auction.delete({
+            const deleted = await tx.auction.delete({
                 where: { itemID: dto.itemId },
-                select:{
-                    name: true
-                }
+                select: {
+                    name: true,
+                },
             });
-            if(!deleted.name){
-                throw new InternalServerErrorException("Could not delete auction")
+            if (!deleted.name) {
+                throw new InternalServerErrorException(
+                    'Could not delete auction',
+                );
             }
-            return {message: "Deleted auction " + deleted.name}
+            return { message: 'Deleted auction ' + deleted.name };
         });
     }
 
     /* Get an auction by ID */
-    async getAuction(auctionId: string, trackedUser?: string){
+    async getAuction(auctionId: string, trackedUser?: string) {
         const result = await this.prisma.auction.findUnique({
-            where:{
-                itemID: auctionId
-            }
+            where: {
+                itemID: auctionId,
+            },
         });
-        if(!result){
-            throw new NotFoundException("Auction was not found");
+        if (!result) {
+            throw new NotFoundException('Auction was not found');
         }
-        if(trackedUser){
+        if (trackedUser) {
             await this.prisma.visit.create({
-                data:{
+                data: {
                     auctionId,
-                    userId: trackedUser
-                }
+                    userId: trackedUser,
+                },
             });
         }
         return result;
     }
 
     /* Get all auctions by category */
-    async getAuctionsByCategory(categoryName: string){
+    async getAuctionsByCategory(categoryName: string) {
         return await this.prisma.auction.findMany({
-            where:{
+            where: {
                 category: categoryName as Category,
-            }
+            },
         });
     }
 
     /* Search for auctions */
-    async searchForAuctions(filters: {
-        q?: string;
-        category?: string;
-        locationLat?: number;
-        locationLon?: number;
-        radiusKm?: number;
-        priceMin?: number;
-        priceMax?: number;}, 
-        trackedUser?: string) {
+    async searchForAuctions(
+        filters: {
+            q?: string;
+            category?: string;
+            locationLat?: number;
+            locationLon?: number;
+            radiusKm?: number;
+            priceMin?: number;
+            priceMax?: number;
+        },
+        trackedUser?: string,
+    ) {
         const where: any = {};
 
+        // Search by keyword
         if (filters.q) {
             where.OR = [
-            { name: { contains: filters.q, mode: 'insensitive' } },
-            { description: { contains: filters.q, mode: 'insensitive' } },
+                { name: { contains: filters.q, mode: 'insensitive' } },
+                { description: { contains: filters.q, mode: 'insensitive' } },
             ];
         }
 
+        // Category
         if (filters.category) {
             where.category = filters.category;
         }
 
-        if ( filters.locationLat !== undefined && filters.locationLon !== undefined && filters.radiusKm !== undefined ) {
+        // Location within radius
+        if (
+            filters.locationLat !== undefined &&
+            filters.locationLon !== undefined &&
+            filters.radiusKm !== undefined
+        ) {
             const R = filters.radiusKm;
-            const latRange = R / 111; 
-            const lonRange = R / (111 * Math.cos(filters.locationLat * Math.PI / 180));
+            const latRange = R / 111;
+            const lonRange =
+                R / (111 * Math.cos((filters.locationLat * Math.PI) / 180));
 
-            where.lat = { gte: filters.locationLat - latRange, lte: filters.locationLat + latRange };
-            where.lon = { gte: filters.locationLon - lonRange, lte: filters.locationLon + lonRange };
+            where.lat = {
+                gte: filters.locationLat - latRange,
+                lte: filters.locationLat + latRange,
+            };
+            where.lon = {
+                gte: filters.locationLon - lonRange,
+                lte: filters.locationLon + lonRange,
+            };
         }
 
+        // Price range
         if (filters.priceMin !== undefined || filters.priceMax !== undefined) {
             where.AND = [
-            {
-                OR: [
+                ...(where.AND || []),
                 {
-                    Currently: {
-                    gte: filters.priceMin ?? undefined,
-                    lte: filters.priceMax ?? undefined,
-                    },
+                    OR: [
+                        {
+                            currently: {
+                                gte: filters.priceMin ?? undefined,
+                                lte: filters.priceMax ?? undefined,
+                            },
+                        },
+                        {
+                            currently: null,
+                            firstBid: {
+                                gte: filters.priceMin ?? undefined,
+                                lte: filters.priceMax ?? undefined,
+                            },
+                        },
+                    ],
                 },
-                {
-                    Currently: null,
-                    First_Bid: {
-                    gte: filters.priceMin ?? undefined,
-                    lte: filters.priceMax ?? undefined,
-                    },
-                },
-                ],
-            },
             ];
         }
+
+        /* Only Include Auctions That have not ended yet */
+        where.endsAt = {
+            gt: new Date(), // only auctions that end in the future
+        };
+
+        where.startedAt = {
+            lte: new Date(), // only auctions that have started
+        };
+
         let result: any;
-        try{
+        try {
             result = await this.prisma.auction.findMany({ where });
-        }
-        catch(error){
-            throw new BadRequestException("Search query was incorrect")
+        } catch (error) {
+            throw new BadRequestException('Search query was incorrect');
         }
 
+        // Save tracked searches (analytics)
         if (trackedUser) {
             const searchData: any = {
                 userId: trackedUser,
             };
 
             if (filters.q !== undefined) searchData.searchQuery = filters.q;
-            if (filters.category !== undefined) searchData.category = filters.category;
-            if (filters.locationLat !== undefined) searchData.locationLat = filters.locationLat;
-            if (filters.locationLon !== undefined) searchData.locationLon = filters.locationLon;
-            if (filters.radiusKm !== undefined) searchData.radiusKm = filters.radiusKm;
-            if (filters.priceMin !== undefined) searchData.minPrice = filters.priceMin;
-            if (filters.priceMax !== undefined) searchData.maxPrice = filters.priceMax;
+            if (filters.category !== undefined)
+                searchData.category = filters.category;
+            if (filters.locationLat !== undefined)
+                searchData.locationLat = filters.locationLat;
+            if (filters.locationLon !== undefined)
+                searchData.locationLon = filters.locationLon;
+            if (filters.radiusKm !== undefined)
+                searchData.radiusKm = filters.radiusKm;
+            if (filters.priceMin !== undefined)
+                searchData.minPrice = filters.priceMin;
+            if (filters.priceMax !== undefined)
+                searchData.maxPrice = filters.priceMax;
 
             await this.prisma.search.create({
                 data: searchData,
             });
-
         }
         return result;
     }
 
     /* Submit a bid for an auction */
-    async submitBid(auctionId: string, userId: string, dto: submitBidDto){
+    async submitBid(auctionId: string, userId: string, dto: submitBidDto) {
         const user = await this.prisma.user.findUnique({
-                where:{
-                    username: userId
-                }
-            });
-        if(!user) throw new NotFoundException("User was not found");
-
-        else if(!user.isVerified) throw new BadRequestException("Unverified users can't submit bids");
+            where: {
+                username: userId,
+            },
+        });
+        if (!user) throw new NotFoundException('User was not found');
+        else if (!user.isVerified)
+            throw new BadRequestException("Unverified users can't submit bids");
 
         return await this.prisma.$transaction(async (tx) => {
             const auction = await tx.auction.findUnique({
-                where:{
+                where: {
                     itemID: auctionId,
-                }
+                },
             });
 
-            if (!auction) throw new NotFoundException("Auction not found");
+            if (!auction) throw new NotFoundException('Auction not found');
+            else if (user.username == auction.auctionerId)
+                throw new BadRequestException(
+                    'You cannot submit a bid in your own auction',
+                );
 
-            else if(user.username == auction.auctionerId) throw new BadRequestException("You cannot submit a bid in your own auction");
+            const time = Date.now();
 
-            const time = Date.now()
-            
-            if(!auction.startedAt || time < auction.startedAt.getTime() ) throw new BadRequestException("Cannot bid in an auction that has not started yet");
-            
-            else if(!auction.endsAt || auction.endsAt.getTime() < time) throw new BadRequestException("Cannot Bid in an auction that has ended");
+            if (!auction.startedAt || time < auction.startedAt.getTime())
+                throw new BadRequestException(
+                    'Cannot bid in an auction that has not started yet',
+                );
+            else if (!auction.endsAt || auction.endsAt.getTime() < time)
+                throw new BadRequestException(
+                    'Cannot Bid in an auction that has ended',
+                );
 
-            if(dto.amount >= Number(auction.buyPrice)){
+            if (dto.amount >= Number(auction.buyPrice)) {
                 const updated = await tx.auction.updateMany({
-                    where:{
+                    where: {
                         itemID: auctionId,
                         currently: { lt: dto.amount },
                     },
-                    data:{
+                    data: {
                         numberOfBids: auction.numberOfBids + 1,
                         endsAt: new Date(),
                         currently: auction.buyPrice,
-                        highestBidder: userId
-                    }
+                        highestBidder: userId,
+                    },
                 });
-                if(updated.count == 0) throw new BadRequestException("Buy now price already met");
+                if (updated.count == 0)
+                    throw new BadRequestException('Buy now price already met');
                 await tx.bid.create({
-                    data:{
+                    data: {
                         userID: userId,
                         auctionId,
                         amount: dto.amount,
-                        rating: user.ratingAsSeller
-                    }
+                        rating: user.ratingAsSeller,
+                    },
                 });
                 this.scheduler.buyNowTriggered(auctionId);
-                return { message: "Auction ended, bought with Buy Now", price: auction.buyPrice }
+                return {
+                    message: 'Auction ended, bought with Buy Now',
+                    price: auction.buyPrice,
+                };
             }
             const updated = await tx.auction.updateMany({
                 where: {
                     itemID: auctionId,
                     OR: [
-                    { currently: { lt: dto.amount } },  // regular bids
-                    { currently: null, firstBid: { lte: dto.amount } } // no bids yet
+                        { currently: { lt: dto.amount } }, // regular bids
+                        { currently: null, firstBid: { lte: dto.amount } }, // no bids yet
                     ],
                 },
                 data: {
                     currently: dto.amount,
                     numberOfBids: { increment: 1 },
-                    highestBidder: userId
+                    highestBidder: userId,
                 },
             });
-            
-            if(updated.count == 0){
-                throw new BadRequestException("Bid was too low, price is: " + (auction.currently !== null && auction.currently !== undefined ? auction.currently : auction.firstBid))
+
+            if (updated.count == 0) {
+                throw new BadRequestException(
+                    'Bid was too low, price is: ' +
+                        (auction.currently !== null &&
+                        auction.currently !== undefined
+                            ? auction.currently
+                            : auction.firstBid),
+                );
             }
 
             // If it is less than one minute reset to one minute, this is to make sure users can't win auctions at the last second
-            const now = new Date()
-            if((auction.endsAt.getTime() - now.getTime()) < 60 * 1000){
-                const newTime =new Date(now.getTime() + 60 * 1000);
+            const now = new Date();
+            if (auction.endsAt.getTime() - now.getTime() < 60 * 1000) {
+                const newTime = new Date(now.getTime() + 60 * 1000);
                 tx.auction.update({
-                    where:{
-                        itemID: auctionId
+                    where: {
+                        itemID: auctionId,
                     },
-                    data:{
-                        endsAt: newTime
-                    }
+                    data: {
+                        endsAt: newTime,
+                    },
                 });
                 this.scheduler.changeEvent(auctionId);
             }
             await tx.bid.create({
-                data:{
+                data: {
                     userID: userId,
                     auctionId,
                     amount: dto.amount,
-                    rating: user.ratingAsSeller
-                }
+                    rating: user.ratingAsSeller,
+                },
             });
-            return { message: "Bid placed successfully", price: dto.amount };
+            return { message: 'Bid placed successfully', price: dto.amount };
         });
     }
 
     /* Get the latest (highest) bid for an auction */
-    async getLatestBid(auctionId: string){
-        // Get the biggest bid, which is the latest bid also
+    async getLatestBid(auctionId: string) {
         return await this.prisma.bid.findFirst({
             where: { auctionId: auctionId },
-            orderBy: { amount: 'desc' }, 
+            orderBy: { amount: 'desc' },
         });
     }
 
     /* Get the last N bids for an auction*/
-    async getLastNBids(auctionId: string, n: string){
-        if(n == 'all'){
-            return await this.prisma.bid.findFirst({
-                where: { auctionId: auctionId },
-                orderBy: { amount: 'desc' }, 
-            });
-        }
-        const number = Number(n);
-        if (isNaN(number) || number <= 0) {
-            throw new BadRequestException("Query should either be 'all' or a positive number");
-        }
-        return await this.prisma.bid.findFirst({
-            where: { auctionId: auctionId },
-            orderBy: { amount: 'desc' },
-            take: number 
+    async getBids(auctionId: string) {
+        return this.prisma.bid.findMany({
+            where: { auctionId },
+            orderBy: { time: 'desc' },
         });
     }
+
 }

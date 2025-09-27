@@ -21,52 +21,52 @@ export class AdminService {
 
     /* Converts auction details from JSON to XML */
     jsonToXml(auctions: any[]): string {
-        const xmlObj: any = {
-            Auctions: {
-                Item: auctions.map((auction) => ({
-                    $: { ItemID: auction.itemID },
-                    Name: auction.name ?? 'Unnamed Item',
-                    Category: Array.isArray(auction.category)
-                        ? auction.category
-                        : [auction.category],
-                    Currently: this.formatMoney(auction.currently),
-                    First_Bid: this.formatMoney(auction.firstBid),
-                    Number_of_Bids: auction.numberOfBids,
-                    Bids: {
-                        Bid: (auction.bids || []).map((b: any) => ({
-                            Bidder: {
-                                $: { Rating: b.rating ?? 0, UserID: b.userID },
-                                Location: b.location ?? '',
-                                Country: b.country ?? '',
+    const xmlObj = {
+        Auctions: {
+            Item: auctions.map((auction) => ({
+                $: { ItemID: auction.itemID },
+                Name: auction.name,
+                Category: [auction.category],
+                Currently: this.formatMoney(auction.currently),
+                First_Bid: this.formatMoney(auction.firstBid),
+                Number_of_Bids: auction.numberOfBids ?? 0,
+                Bids: {
+                    Bid: (auction.bids || []).map((b: any) => ({
+                        Bidder: {
+                            $: {
+                                Rating: b.rating ?? 0,
+                                UserID: b.userID ?? ''
                             },
-                            Time: new Date(b.time).toLocaleString(),
-                            Amount: this.formatMoney(b.amount),
-                        })),
-                    },
-                    Location:
-                        auction.lat && auction.lon
-                            ? `${auction.lat}, ${auction.lon}`
-                            : '',
-                    Started: new Date(auction.startedAt).toLocaleString(),
-                    Ends: new Date(auction.endsAt).toLocaleString(),
-                    Seller: {
-                        $: {
-                            Rating: auction.sellerRating ?? 0,
-                            UserID: auction.auctionerId ?? '',
+                            Location: b.bidder?.info?.address ?? '',
+                            Country: b.bidder?.info?.country ?? ''
                         },
+                        Time: b.time ? new Date(b.time).toLocaleString() : '',
+                        Amount: this.formatMoney(b.amount)
+                    }))
+                },
+                Location: {
+                    _: '',
+                    $: {
+                        Latitude: auction.lat ?? '',
+                        Longitude: auction.lon ?? ''
+                    }
+                },
+                Started: auction.startedAt ? new Date(auction.startedAt).toLocaleString() : '',
+                Ends: auction.endsAt ? new Date(auction.endsAt).toLocaleString() : '',
+                Seller: {
+                    $: {
+                        Rating: auction.auctioner?.ratingAsSeller ?? 0,
+                        UserID: auction.auctionerId ?? ''
                     },
-                    Description: auction.description ?? '',
-                })),
-            },
-        };
+                },
+                Description: auction.description ?? ''
+            }))
+        }
+    };
 
-        const builder = new Builder({
-            headless: true,
-            renderOpts: { pretty: true },
-        });
-
-        return builder.buildObject(xmlObj);
-    }
+    const builder = new Builder({ headless: true, renderOpts: { pretty: true } });
+    return builder.buildObject(xmlObj);
+}
 
     /* Retrieves all users with the role USER from the database*/
     async getUsers() {
@@ -86,6 +86,9 @@ export class AdminService {
                 ratingAsBuyer: true,
                 numOfRatingsAsBuyer: true,
                 info: true,
+            },
+            orderBy: {
+                username: 'asc',
             },
         });
     }
@@ -225,17 +228,43 @@ export class AdminService {
                 currently: true,
                 firstBid: true,
                 numberOfBids: true,
-                bids: true,
                 lat: true,
                 lon: true,
                 startedAt: true,
                 endsAt: true,
                 description: true,
+                auctioner: {
+                    select: {
+                        ratingAsSeller: true,
+                        username: true,
+                    },
+                },
+                bids: {
+                    select: {
+                        rating: true,
+                        userID: true,
+                        time: true,
+                        amount: true,
+                        bidder: {
+                            select: {
+                                info: {
+                                    select: {
+                                        address: true,
+                                        country: true,
+                                    },
+                                },
+                            },
+                        },
+                    },
+                },
             },
         });
 
+        console.log(auctions);
+
         return this.jsonToXml(auctions);
     }
+
     /* Get all of the information of a user */
     async getUserInfo(username: string) {
         const user = await this.prisma.user.findUnique({

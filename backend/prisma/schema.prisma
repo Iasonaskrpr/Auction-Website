@@ -20,8 +20,10 @@ model User {
   numOfRatingsAsSeller Int            @default(0)
   ratingAsBuyer        Float          @default(0.0)
   numOfRatingsAsBuyer  Int            @default(0)
+  trackCounter         Int            @default(0)
   canMessage           String[]
   unreadMessages       Int            @default(0)
+  bookmarks            Bookmark[]     @relation("UserBookmarks")
   auctions             Auction[]      @relation("UserAuctions")
   auctionsWon          Auction[]      @relation("AuctionWinner")
   bids                 Bid[]          @relation("UserBids")
@@ -34,6 +36,23 @@ model User {
   sentMessages         Message[]      @relation("MessageSender")
   receivedMessages     Message[]      @relation("MessageReceiver")
   info                 UserInfo?
+  topRecommendations   String[]       
+}
+
+model AverageRecomendations {
+  topRecomendations Int @id @default(autoincrement())
+  topAverageRecommendations   String[]  
+}
+
+model Bookmark {
+  bookmarkId   Int    @id @default(autoincrement())
+  bookmarkedAt DateTime @default(now())
+  userId       String
+  auctionId    String
+  trackId      Int 
+  sender       User    @relation("UserBookmarks", fields: [userId], references: [username], onDelete: Cascade)
+  auction      Auction @relation("AuctionBookmarks", fields:[auctionId], references: [itemID],onDelete: Cascade )
+  @@unique([userId, auctionId])
 }
 
 model Message {
@@ -44,17 +63,19 @@ model Message {
   messageTitle String
   read         Boolean @default(false)
   auctionId    String
-  sender       User    @relation("MessageSender", fields: [senderId], references: [username])
-  receiver     User    @relation("MessageReceiver", fields: [receiverId], references: [username])
+  sender       User    @relation("MessageSender", fields: [senderId], references: [username], onDelete: Cascade)
+  receiver     User    @relation("MessageReceiver", fields: [receiverId], references: [username], onDelete: Cascade)
   item         Auction @relation("AuctionMessages", fields: [auctionId], references: [itemID])
 }
 
 model Visit {
   visitId   Int     @id @default(autoincrement())
+  visitedAt DateTime @default(now())
   auctionId String
   userId    String
-  searcher  User    @relation("UserVisits", fields: [userId], references: [username])
-  auction   Auction @relation("AuctionVisited", fields: [auctionId], references: [itemID])
+  trackId   Int
+  searcher  User    @relation("UserVisits", fields: [userId], references: [username], onDelete: Cascade)
+  auction   Auction @relation("AuctionVisited", fields: [auctionId], references: [itemID], onDelete: Cascade)
 }
 
 model Search {
@@ -67,7 +88,7 @@ model Search {
   locationLat Float?
   locationLon Float?
   userId      String
-  searcher    User      @relation("UserSearches", fields: [userId], references: [username])
+  searcher    User      @relation("UserSearches", fields: [userId], references: [username], onDelete: Cascade)
 }
 
 model SellerRating {
@@ -135,6 +156,7 @@ model Auction {
   winner        User?         @relation("AuctionWinner", fields: [winnerId], references: [username])
   bRating       BuyerRating?  @relation("AuctionBuyerRating")
   sRating       SellerRating? @relation("AuctionSellerRating")
+  userBookmarks Bookmark[]    @relation("AuctionBookmarks")
 
   @@unique([auctionerId, name])
 }
@@ -146,6 +168,7 @@ model Bid {
   amount    Decimal
   rating    Float
   auctionId String
+  trackId   Int 
   bidder    User     @relation("UserBids", fields: [userID], references: [username], onDelete: Cascade)
   auction   Auction  @relation("AuctionBids", fields: [auctionId], references: [itemID], onDelete: Cascade)
 }

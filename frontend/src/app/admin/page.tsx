@@ -98,6 +98,7 @@ export default function AdminPage() {
     const handleDownload = async () => {
         try {
             const xmlData = await downloadXML();
+            console.log(xmlData);
             const blob = new Blob([xmlData], { type: "application/xml" });
             const url = URL.createObjectURL(blob);
             const a = document.createElement("a");
@@ -107,7 +108,6 @@ export default function AdminPage() {
             a.click();
             document.body.removeChild(a);
             URL.revokeObjectURL(url);
-            
         } catch (err: any) {
             alert("Failed to download XML: " + (err.message || err));
         }
@@ -133,13 +133,13 @@ export default function AdminPage() {
                 </h1>
                 <div className="flex gap-4 flex-wrap">
                     <button
-                        className="bg-[#4d5966] text-white py-2 px-4 rounded-lg font-semibold transition-colors hover:bg-[#423d4d]"
+                        className="bg-[#4d5966] text-white py-2 px-4 rounded-lg font-semibold transition-colors hover:bg-[#423d4d]  cursor-pointer"
                         onClick={handleDownload}
                     >
                         Download XML
                     </button>
                     <button
-                        className="bg-[#4d5966] text-white py-2 px-4 rounded-lg font-semibold transition-colors hover:bg-[#423d4d]"
+                        className="bg-[#4d5966] text-white py-2 px-4 rounded-lg font-semibold transition-colors hover:bg-[#423d4d]  cursor-pointer"
                         onClick={handleLogout}
                     >
                         Log Out
@@ -150,7 +150,7 @@ export default function AdminPage() {
             {/* Approve All Button */}
             <div className="mb-4 flex justify-end">
                 <button
-                    className="bg-green-600 text-white py-2 px-4 rounded-lg font-semibold hover:bg-green-700 transition-colors"
+                    className="bg-green-600 text-white py-2 px-4 rounded-lg font-semibold hover:bg-green-700 transition-colors  cursor-pointer"
                     onClick={handleApproveAll}
                 >
                     Approve All
@@ -197,7 +197,7 @@ export default function AdminPage() {
                                 <div className="flex gap-2 mt-2 sm:mt-0">
                                     {!user.isVerified && (
                                         <button
-                                            className="bg-green-500 text-white px-3 py-1 rounded hover:bg-green-600 transition-colors"
+                                            className="bg-green-500 text-white px-3 py-1 rounded hover:bg-green-600 transition-colors cursor-pointer"
                                             onClick={(e) => {
                                                 e.stopPropagation();
                                                 handleApproveUser(
@@ -209,7 +209,7 @@ export default function AdminPage() {
                                         </button>
                                     )}
                                     <button
-                                        className="bg-red-500 text-white px-3 py-1 rounded hover:bg-red-600 transition-colors"
+                                        className="bg-red-500 text-white px-3 py-1 rounded hover:bg-red-600 transition-colors cursor-pointer"
                                         onClick={(e) => {
                                             e.stopPropagation();
                                             handleDeleteUser(user.username);

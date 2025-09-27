@@ -36,31 +36,31 @@ npm run start:dev
 - Detailed explanation of each route function in the code comments
 ### Admin: 
 - #### GET
-    - `https://localhost:3333/api/admin/users` ✅
-    - `https://localhost:3333/api/admin/users/:username` ✅
+    - `https://localhost:3333/api/admin/users`              ✅
+    - `https://localhost:3333/api/admin/users/:username`    ✅
     - `https://localhost:3333/api/admin/getUnverifiedUsers` ✅
-    - `https://localhost:3333/api/admin/downloadAuctions` ✅
+    - `https://localhost:3333/api/admin/downloadAuctions`   ✅
 - #### PATCH
-    - `https://localhost:3333/api/admin/approveUser`✅
-    - `https://localhost:3333/api/admin/approveAll`✅
-    - `https://localhost:3333/api/admin/editUser` ✅
+    - `https://localhost:3333/api/admin/approveUser`        ✅
+    - `https://localhost:3333/api/admin/approveAll`         ✅
+    - `https://localhost:3333/api/admin/editUser`           ✅
 - #### DELETE
-    - `https://localhost:3333/api/admin/delete` ✅
+    - `https://localhost:3333/api/admin/delete`             ✅
 
 ### Auction: 
 - #### GET
-    - `https://localhost:3333/api/auction/getAuction/:auctionId`
-    - `https://localhost:3333/api/auction/search`
+    - `https://localhost:3333/api/auction/getAuction/:auctionId`    ✅
     - `https://localhost:3333/api/auction/getLastBid/:auctionId`
-    - `https://localhost:3333/api/auction/Bids/:auctionId`
+    - `https://localhost:3333/api/auction/Bids/:auctionId`          ✅
 - #### PATCH
-    - `https://localhost:3333/api/auction/start`
-    - `https://localhost:3333/api/auction/edit`
+    - `https://localhost:3333/api/auction/start`                    ✅
+    - `https://localhost:3333/api/auction/edit`                     ✅
     - `https://localhost:3333/api/auction/bidOnAuction/:auctionId`
 - #### POST
-    - `https://localhost:3333/api/auction/create`
+    - `https://localhost:3333/api/auction/search`
+    - `https://localhost:3333/api/auction/create`                   ✅
 - #### DELETE
-    - `https://localhost:3333/api/auction/delete`
+    - `https://localhost:3333/api/auction/delete`                   ✅
 
 ### Auth: 
 - #### POST
@@ -85,8 +85,8 @@ npm run start:dev
     - `https://localhost:3333/api/rating/GiveSellerRating/:auctionId`
 ### Me: 
 - #### GET
-    - `https://localhost:3333/api/me/myInfo`
-    - `https://localhost:3333/api/me/myAuctions`
+    - `https://localhost:3333/api/me/myInfo`     ✅
+    - `https://localhost:3333/api/me/myAuctions` ✅
 ### User: 
 - #### GET
     - `https://localhost:3333/api/user/:username`

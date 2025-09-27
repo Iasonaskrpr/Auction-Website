@@ -1,6 +1,7 @@
 import { Type } from "class-transformer";
-import { IsDate, IsLatitude, IsLongitude, IsNotEmpty, IsOptional, IsString, Min, ValidateIf } from "class-validator";
+import { IsLatitude, IsLongitude, IsNotEmpty, IsOptional, IsString, Min, ValidateIf, IsEnum} from "class-validator";
 import { IsLessThan } from "../decorators";
+import { Category } from '@prisma/client';
 
 /* Edit Auction DTO with appropriate parameters */
 export class editAuctionDto {
@@ -11,11 +12,6 @@ export class editAuctionDto {
     @IsOptional()
     @IsString()
     name?: string;
-
-    @IsOptional()
-    @IsDate()
-    @Type(() => Date)
-    endsAt?: Date;
 
     @IsOptional()
     @Type(() => Number) 
@@ -42,4 +38,8 @@ export class editAuctionDto {
     @IsOptional()
     @IsString()
     description?: string;
+
+    @IsOptional()
+    @IsEnum(Category)
+    category?: Category;
 }

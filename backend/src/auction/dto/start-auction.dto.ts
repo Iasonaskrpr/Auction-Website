@@ -1,21 +1,16 @@
-import { Type } from "class-transformer";
-import { IsDate, IsNotEmpty, IsString} from "class-validator";
-import { IsAfterDate } from "../decorators";
+import {  IsNotEmpty, IsString, IsOptional} from "class-validator";
 
 /* Start Auction DTO with appropriate parameters */
-export class startAuctionDto{
-    @IsNotEmpty()
-    @IsString()
-    itemId: string;
+export class startAuctionDto {
+  @IsNotEmpty()
+  @IsString()
+  itemId: string;
 
-    @IsDate()
-    @Type(() => Date)
-    startTime: Date = new Date(Date.now() + 10 * 1000);  /* If user does not enter a specific date for the auction to start, it will start 10 seconds later */
+  @IsOptional()
+  @IsString() // <-- changed from Date
+  startTime?: string; // local time string
 
-    @IsNotEmpty()
-    @IsDate()
-    @Type(() => Date)
-    @IsAfterDate('startTime', { message: 'The end of the auction must be after the start time' }) 
-    endTime: Date;
-
+  @IsNotEmpty()
+  @IsString() // <-- changed from Date
+  endTime: string; // local time string
 }

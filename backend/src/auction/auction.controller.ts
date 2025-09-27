@@ -25,7 +25,6 @@ export class AuctionController {
         return await this.auctionService.startAuction(dto,userId);
     }
 
-    // TODO: FIX LAT-LON CHECKS
     /* Edit an auction */
     @Patch("edit")
     async editAuction(@Body() dto: editAuctionDto, @GetCurrentUser("sub") userId: string){
@@ -42,12 +41,13 @@ export class AuctionController {
     @Public()
     @Get("getAuction/:auctionId")
     async getAuction(@Param('auctionId') auctionId: string,@TrackedUser() trackedUser?: string){
+        console.log("Tracked user in get auction: ",trackedUser);
         return await this.auctionService.getAuction(auctionId,trackedUser);
     }
 
     /* Search for auctions with optional tracking */
     @Public()
-    @Get("search")
+    @Post("search")
     async searchForAuctions(
         @Query('q') q?: string,
         @Query('category') category?: string,
@@ -89,7 +89,8 @@ export class AuctionController {
     /* Get last N bids for an auction */
     @Public()
     @Get("Bids/:auctionId")
-    async getLastNBids(@Param("auctionId") auctionId: string, @Query("n") nBids: string){
-        return await this.auctionService.getLastNBids(auctionId, nBids);
+    async getBids(@Param("auctionId") auctionId: string){
+        return await this.auctionService.getBids(auctionId);
     }
+
 }
