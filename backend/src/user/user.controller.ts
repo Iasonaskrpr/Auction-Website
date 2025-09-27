@@ -1,5 +1,5 @@
 import { Controller, Get, Param } from '@nestjs/common';
-import { Public } from 'src/common/decorators';
+import { GetCurrentUser, Public } from 'src/common/decorators';
 import { UserService } from './user.service';
 
 @Controller('user')
@@ -32,5 +32,9 @@ export class UserController {
     @Get("ratings/buyer/:username")
     async getBuyerRatings(@Param("username") userId: string){
         return await this.userService.getBuyerRatings(userId);
+    }
+    @Get("recomendations")
+    async getRecomendations(@GetCurrentUser("sub") userId: string){
+        return await this.userService.getRecomendations(userId);
     }
 }

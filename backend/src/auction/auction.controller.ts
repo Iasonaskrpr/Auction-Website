@@ -92,4 +92,16 @@ export class AuctionController {
     async getLastNBids(@Param("auctionId") auctionId: string, @Query("n") nBids: string){
         return await this.auctionService.getLastNBids(auctionId, nBids);
     }
+    @Post("bookmark/:auctionId")
+    async bookmarkAuction(@Param("auctionId") auctionId: string,@GetCurrentUser("sub") userId: string){
+        return await this.auctionService.bookmarkAuction(auctionId, userId);
+    }
+    @Delete("bookmark/:auctionId")
+    async removeBookmark(@Param("auctionId") auctionId: string,@GetCurrentUser("sub") userId: string){
+        return await this.auctionService.removeBookmark(auctionId, userId);
+    }
+    @Get("bookmark")
+    async getBookmarks(@GetCurrentUser("sub") userId: string){
+        return await this.auctionService.getBookmarks(userId);
+    }
 }

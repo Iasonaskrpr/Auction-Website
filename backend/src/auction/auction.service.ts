@@ -1,4 +1,4 @@
-import { BadRequestException, Injectable, InternalServerErrorException, NotFoundException } from '@nestjs/common';
+import { BadRequestException, Injectable, InternalServerErrorException, NotFoundException, ServiceUnavailableException } from '@nestjs/common';
 import { createAuctionDto, startAuctionDto, submitBidDto } from './dto';
 import { PrismaService } from 'src/prisma/prisma.service';
 import { Auction, Category } from '@prisma/client';
@@ -65,7 +65,6 @@ export class AuctionService {
             throw new BadRequestException("User does not own this auction")
         }
         else if(dto.startTime.getTime() < Date.now()){
-            console.log(dto.startTime.getTime(), Date.now());
             throw new BadRequestException("Start time cannot be in the past")
         }
         if(dto.endTime.getTime() < dto.startTime.getTime()){
@@ -205,13 +204,29 @@ export class AuctionService {
         if(!result){
             throw new NotFoundException("Auction was not found");
         }
-        if(trackedUser){
-            await this.prisma.visit.create({
-                data:{
-                    auctionId,
-                    userId: trackedUser
+        if(trackedUser && result.auctionerId != trackedUser){
+            try{
+                const user = await this.prisma.user.update({
+                    where:{
+                        username: trackedUser
+                    },
+                    data:{
+                        trackCounter:{increment: 1}
+                    }
+                })
+                if(user){
+                    await this.prisma.visit.create({
+                        data:{
+                            auctionId,
+                            userId: trackedUser,
+                            trackId: user.trackCounter
+                        }
+                    });
                 }
-            });
+            }
+            catch(error){
+                return result
+            }  
         }
         return result;
     }
@@ -324,7 +339,7 @@ export class AuctionService {
                     itemID: auctionId,
                 }
             });
-
+            
             if (!auction) throw new NotFoundException("Auction not found");
 
             else if(user.username == auction.auctionerId) throw new BadRequestException("You cannot submit a bid in your own auction");
@@ -354,9 +369,18 @@ export class AuctionService {
                         userID: userId,
                         auctionId,
                         amount: dto.amount,
-                        rating: user.ratingAsSeller
+                        rating: user.ratingAsSeller,
+                        trackId: user.trackCounter + 1
                     }
                 });
+                await tx.user.update({
+                    where:{
+                        username: userId
+                    },
+                    data:{
+                        trackCounter:{increment:1}
+                    }
+                })
                 this.scheduler.buyNowTriggered(auctionId);
                 return { message: "Auction ended, bought with Buy Now", price: auction.buyPrice }
             }
@@ -398,9 +422,18 @@ export class AuctionService {
                     userID: userId,
                     auctionId,
                     amount: dto.amount,
-                    rating: user.ratingAsSeller
+                    rating: user.ratingAsSeller,
+                    trackId: user.trackCounter + 1
                 }
             });
+            await tx.user.update({
+                    where:{
+                        username: userId
+                    },
+                    data:{
+                        trackCounter:{increment:1}
+                    }
+                })
             return { message: "Bid placed successfully", price: dto.amount };
         });
     }
@@ -430,6 +463,59 @@ export class AuctionService {
             where: { auctionId: auctionId },
             orderBy: { amount: 'desc' },
             take: number 
+        });
+    }
+    // Create bookmark and return it
+    async bookmarkAuction(auctionId: string, userId: string){
+        const user = await this.prisma.user.update({
+            where:{
+                username: userId
+            },
+            data:{
+                trackCounter:{increment: 1}
+            }
+        });
+        if(!user){
+            throw new NotFoundException("User was not found")
+        }
+        try{
+            await this.prisma.bookmark.create({
+                data:{
+                    trackId: user.trackCounter,
+                    userId,
+                    auctionId
+                }
+            });
+        }
+        catch(error){
+            throw new ServiceUnavailableException("Couldn't bookmark auction")
+        }
+        return {message:"Bookmark save successfully"};
+    }
+    async removeBookmark(auctionId: string, userId: string){
+        try{
+            await this.prisma.bookmark.delete({
+                where: {
+                    userId_auctionId: {
+                        userId,
+                        auctionId
+                    }
+                }
+            }); 
+        }
+        catch(error){
+            throw new InternalServerErrorException("Something unexpected happened")
+        }
+        return {message:"Bookmark removed sucessfully"}
+    }
+    async getBookmarks(userId: string){
+        return await this.prisma.bookmark.findMany({
+            where:{
+                userId
+            },
+            include:{
+                auction: true
+            }
         });
     }
 }

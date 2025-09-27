@@ -23,9 +23,6 @@ export class LoggerMiddleware implements NestMiddleware {
         const token = req.cookies['access_token'];
         if (!token) return next();
 
-        console.log('Cookies received:', req.cookies);
-        console.log('Access token:', req.cookies?.access_token);
-
         /* Verify the token and extract user ID */
         try {
             const payload = jwt.verify(

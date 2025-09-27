@@ -63,4 +63,22 @@ export class UserService {
         }
         return ratings;
     }
+    async getRecomendations(userId: string){
+        const recomendations =  await this.prisma.user.findUnique({
+            where:{
+                username: userId
+            },
+            select:{
+                topRecommendations: true
+            }
+        });
+        if(recomendations){
+            return this.prisma.auction.findMany({
+                where:{
+                    itemID:{in: recomendations.topRecommendations}
+                }
+            });
+        }
+        
+    }
 }
