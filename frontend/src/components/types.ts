@@ -8,6 +8,7 @@ export interface Auction {
     buyPrice: number;
     lat: number;
     lon: number;
+    numberOfBids: number;
     startedAt?: string | null;
     endsAt?: string | null;
     currently?: number; // optional for not started auctions
@@ -15,13 +16,12 @@ export interface Auction {
 }
 
 export interface SellerAuction extends Auction {
-    numberOfBids: number;
     winnerId?: string | null;
     highestBidder?: string | null;
 }
 
 export interface Bid {
-    bidderId: string;
+    userID: string;
     amount: number;
     time: string;
 }

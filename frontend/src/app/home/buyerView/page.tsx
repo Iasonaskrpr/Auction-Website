@@ -39,6 +39,7 @@ export default function BuyerView() {
         tanDark: "#b3b37e",
         tanLight: "#d8ceae",
         offWhite: "#f0f0e4",
+
     };
 
     /* Logout Handler */
@@ -69,8 +70,8 @@ export default function BuyerView() {
             const results = await searchAuctions({
                 q: formData.q || undefined,
                 category: formData.category || undefined,
-                lat: formData.lat ? parseFloat(formData.lat) : undefined,
-                lon: formData.lon ? parseFloat(formData.lon) : undefined,
+                Locationlat: formData.lat ? parseFloat(formData.lat) : undefined,
+                Locationlon: formData.lon ? parseFloat(formData.lon) : undefined,
                 radiusKm: formData.radiusKm
                     ? parseFloat(formData.radiusKm)
                     : undefined,
@@ -257,8 +258,8 @@ export default function BuyerView() {
                                     .map((auction) => (
                                         <div
                                             key={auction.itemID}
-                                            className="mb-4 p-4 rounded-lg shadow bg-white hover:shadow-lg transition"
-                                            onClick={() => router.push(`/auction/${auction.itemID}`)}
+                                            className="mb-4 p-4 rounded-lg shadow bg-white hover:shadow-lg transition cursor-pointer"
+                                            onClick={() => router.push(`buyerView/auction/${auction.itemID}`)}
                                         >
                                             <h3 className="font-bold text-lg mb-1">
                                                 {auction.name}
@@ -269,11 +270,30 @@ export default function BuyerView() {
                                             <p className="text-sm text-gray-600 mb-1">
                                                 <strong>Category:</strong>{" "}
                                                 {auction.category} —{" "}
-                                                <strong>Current:</strong> $
-                                                {Number(
-                                                    auction.currently ??
-                                                        auction.firstBid
-                                                ).toFixed(2)}
+                                                {auction.currently ? ( 
+                                                    <span className="text-[#667f59] font-semibold">
+                                                        <strong>Current Bid:</strong> ${Number(auction.currently).toFixed(2)}
+                                                    </span>
+                                                ) : (
+                                                    <span className="text-[#667f59] font-semibold">
+                                                        <strong>Starting Bid:</strong> ${Number(auction.firstBid).toFixed(2)}
+                                                
+                                                    </span>
+                                                )}
+                                            </p>
+                                            <p className="text-sm text-gray-600 mb-1">
+                                                <strong>Number of Bids:</strong>{" "}
+                                                {auction.numberOfBids}
+                                            </p>
+                                            <p className="text-sm text-gray-600 mb-1">
+                                                <strong>Location:</strong>{" "}
+                                                {auction.lat && auction.lon
+                                                    ? `Lat: ${auction.lat}, Lon: ${auction.lon}`
+                                                    : "Unknown"}
+                                            </p>
+                                            <p className="text-sm text-gray-600 mb-1">
+                                                <strong>Auctioneer:</strong>{" "}
+                                                {auction.auctionerId}
                                             </p>
                                             {auction.startedAt &&
                                                 auction.endsAt && (

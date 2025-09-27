@@ -18,5 +18,4 @@ export class RatingController {
     async GiveSellerRating(@Body() dto: ratingDTO, @Query("auctionId") auctionId: string, @GetCurrentUser("sub") userId: string){
         return await this.ratingService.GiveSellerRating(dto,auctionId, userId);
     }
-    //TODO: ADD MORE METHODS TO GET RATINGS
 }

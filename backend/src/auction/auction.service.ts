@@ -157,7 +157,6 @@ export class AuctionService {
             }
 
             const { itemId, ...data } = dto;
-            console.log(data);
             const edited = await tx.auction.update({
                 where: { itemID: itemId },
                 data: {
@@ -521,8 +520,7 @@ export class AuctionService {
         });
     }
 
-    // Create bookmark and return it
-
+    /* Create bookmark and return it */
     async bookmarkAuction(auctionId: string, userId: string) {
         const user = await this.prisma.user.update({
             where: {
@@ -554,7 +552,7 @@ export class AuctionService {
 
         return { message: 'Bookmark save successfully' };
     }
-
+    /* Remove bookmark and return message */
     async removeBookmark(auctionId: string, userId: string) {
         try {
             await this.prisma.bookmark.delete({
@@ -575,6 +573,7 @@ export class AuctionService {
         return { message: 'Bookmark removed sucessfully' };
     }
 
+    /* Get all bookmarks for a user */
     async getBookmarks(userId: string) {
         return await this.prisma.bookmark.findMany({
             where: {

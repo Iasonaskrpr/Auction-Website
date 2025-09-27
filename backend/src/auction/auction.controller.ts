@@ -148,7 +148,7 @@ export class AuctionController {
         return await this.auctionService.removeBookmark(auctionId, userId);
     }
 
-    @Get('bookmark')
+    @Get('bookmarks')
     async getBookmarks(@GetCurrentUser('sub') userId: string) {
         return await this.auctionService.getBookmarks(userId);
     }

@@ -63,7 +63,7 @@ export default function SellerView() {
 
     const notStarted = auctions.filter(
         (a) => {
-            return !a.startedAt || a.startedAt > now;
+            return !a.startedAt || a.startedAt > now || a.numberOfBids === 0;
         }
     );
 
@@ -73,6 +73,7 @@ export default function SellerView() {
             a.endsAt &&
             a.startedAt <= now &&
             a.endsAt > now
+            && a.numberOfBids > 0
     );
 
     const finished = auctions.filter(
@@ -158,7 +159,7 @@ export default function SellerView() {
                             className="text-2xl font-bold"
                             style={{ color: colors.dark }}
                         >
-                            Not Started
+                            Not Started or No Bids Yet
                         </h2>
                         {notStarted.length === 0 && (
                             <p className="text-[#88463fff] font-semibold">

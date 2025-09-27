@@ -33,6 +33,8 @@ export class UserController {
     async getBuyerRatings(@Param("username") userId: string){
         return await this.userService.getBuyerRatings(userId);
     }
+
+    
     @Get("recomendations")
     async getRecomendations(@GetCurrentUser("sub") userId: string){
         return await this.userService.getRecomendations(userId);

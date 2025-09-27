@@ -41,6 +41,7 @@ export default function SellerAuctionFunction() {
         const fetchBids = async () => {
             try {
                 const bidsData = await getAuctionBids(auctionId);
+                    console.log(bids);
                 setBids(bidsData);
             } catch (error) {
                 console.error("Failed to fetch bids:", error);
@@ -50,6 +51,7 @@ export default function SellerAuctionFunction() {
 
         fetchBids();
     }, [auctionId]);
+
 
     if (!auctionDetails) {
         return (
@@ -195,11 +197,11 @@ export default function SellerAuctionFunction() {
                 <div>
                     <h2 className="text-lg font-semibold mb-3">Bids</h2>
                     {bids && bids.length > 0 ? (
-                        <div className="overflow-x-auto">
-                            <table className="w-full border border-gray-300 text-sm sm:text-base">
+                        <div className="overflow-x-auto rounded-lg border-2 border-gray-300 ">
+                            <table className="w-full border border-gray-300 text-sm sm:text-base bg-[#667f59]">
                                 <thead>
-                                    <tr className="bg-gray-100">
-                                        <th className="p-2 text-left">
+                                    <tr className="bg-[#333030]">
+                                        <th className="p-2 text-left ">
                                             Bidder
                                         </th>
                                         <th className="p-2 text-left">
@@ -214,10 +216,10 @@ export default function SellerAuctionFunction() {
                                     {bids.map((bid: Bid, index: number) => (
                                         <tr
                                             key={index}
-                                            className="border-t border-gray-200 hover:bg-gray-50"
+                                            className="border-t border-gray-200 hover:bg-[#88985b]"
                                         >
-                                            <td className="p-2">
-                                                {bid.bidderId}
+                                            <td className="p-2 font-semibold">
+                                                {bid.userID}
                                             </td>
                                             <td className="p-2">
                                                 ${Number(bid.amount).toFixed(2)}

@@ -52,15 +52,18 @@ npm run start:dev
     - `https://localhost:3333/api/auction/getAuction/:auctionId`    ✅
     - `https://localhost:3333/api/auction/getLastBid/:auctionId`
     - `https://localhost:3333/api/auction/Bids/:auctionId`          ✅
+    - `https://localhost:3333/api/auction/bookmarks`
 - #### PATCH
     - `https://localhost:3333/api/auction/start`                    ✅
     - `https://localhost:3333/api/auction/edit`                     ✅
-    - `https://localhost:3333/api/auction/bidOnAuction/:auctionId`
+    - `https://localhost:3333/api/auction/bidOnAuction/:auctionId`  ✅
 - #### POST
-    - `https://localhost:3333/api/auction/search`
+    - `https://localhost:3333/api/auction/search`                   ✅
     - `https://localhost:3333/api/auction/create`                   ✅
+    - `https://localhost:3333/api/auction/bookmark/:auctionId`
 - #### DELETE
     - `https://localhost:3333/api/auction/delete`                   ✅
+    - `https://localhost:3333/api/auction/bookmark/:auctionId`       
 
 ### Auth: 
 - #### POST
@@ -93,6 +96,7 @@ npm run start:dev
     - `https://localhost:3333/api/user/auctions/:username`
     - `https://localhost:3333/api/user/ratings/seller/:username`
     - `https://localhost:3333/api/user/ratings/buyer/:username`
+    - `https://localhost:3333/api/user/ratings/recomendations`
 
 ### OTHER
 Still need rating system, user profile to check bids, tracking user algorithm etc.

@@ -226,33 +226,41 @@ export async function getAuctionBids(auctionId: string) {
 
 /* Search for an auction */
 export async function searchAuctions({
-  q,
-  category,
-  lat,
-  lon,
-  radiusKm,
-  priceMin,
-  priceMax,
+    q,
+    category,
+    Locationlat,
+    Locationlon,
+    radiusKm,
+    priceMin,
+    priceMax,
 }: {
-  q?: string;
-  category?: string;
-  lat?: number;
-  lon?: number;
-  radiusKm?: number;
-  priceMin?: number;
-  priceMax?: number;
+    q?: string;
+    category?: string;
+    Locationlat?: number;
+    Locationlon?: number;
+    radiusKm?: number;
+    priceMin?: number;
+    priceMax?: number;
 }) {
-  const params = new URLSearchParams();
+    const params = new URLSearchParams();
 
-  if (q) params.append("q", q);
-  if (category) params.append("category", category);
-  if (lat) params.append("lat", String(lat));
-  if (lon) params.append("lon", String(lon));
-  if (radiusKm) params.append("radius", String(radiusKm));
-  if (priceMin) params.append("priceMin", String(priceMin));
-  if (priceMax) params.append("priceMax", String(priceMax));
+    if (q) params.append("q", q);
+    if (category) params.append("category", category);
+    if (Locationlat) params.append("Locationlat", String(Locationlat));
+    if (Locationlon) params.append("Locationlon", String(Locationlon));
+    if (radiusKm) params.append("radius", String(radiusKm));
+    if (priceMin) params.append("priceMin", String(priceMin));
+    if (priceMax) params.append("priceMax", String(priceMax));
 
-  return fetchWithAuth(`/auction/search?${params.toString()}`, {
-    method: "POST",
-  });
+    return fetchWithAuth(`/auction/search?${params.toString()}`, {
+        method: "POST",
+    });
+}
+
+/* Place a bid */
+export async function placeBid(auctionId: string, amount: number) {
+    return fetchWithAuth(`/auction/bidOnAuction/${auctionId}`, {
+        method: "PATCH",
+        body: JSON.stringify({ amount: amount }),
+    });
 }
