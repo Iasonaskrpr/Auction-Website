@@ -63,7 +63,7 @@ export default function SellerView() {
 
     const notStarted = auctions.filter(
         (a) => {
-            return !a.startedAt || a.startedAt > now || a.numberOfBids === 0;
+            return !a.startedAt || a.startedAt > now || (a.numberOfBids === 0 &&  (a.endsAt && a.endsAt > now));
         }
     );
 

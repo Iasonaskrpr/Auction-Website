@@ -3,6 +3,19 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { createAuction } from "@/apiClient";
+import { MapContainer, TileLayer, Marker, useMapEvents } from "react-leaflet";
+import type { LatLngExpression } from "leaflet";
+import "leaflet/dist/leaflet.css";
+import L from "leaflet";
+
+const markerIcon = new L.Icon({
+    iconUrl: "https://unpkg.com/leaflet@1.7.1/dist/images/marker-icon.png",
+    shadowUrl: "https://unpkg.com/leaflet@1.7.1/dist/images/marker-shadow.png",
+    iconSize: [25, 41],
+    iconAnchor: [12, 41],
+    popupAnchor: [1, -34],
+    shadowSize: [41, 41],
+});
 
 export default function NewAuction() {
     const router = useRouter();
@@ -11,12 +24,6 @@ export default function NewAuction() {
 
     const colors = {
         dark: "#333030",
-        deepPurple: "#423d4d",
-        blueGray: "#4d5966",
-        oliveDark: "#667f59",
-        oliveLight: "#88985b",
-        tanDark: "#b3b37e",
-        tanLight: "#d8ceae",
         offWhite: "#f0f0e4",
     };
 
@@ -29,6 +36,26 @@ export default function NewAuction() {
         description: "",
         category: "",
     });
+
+    // 📍 Handle selecting location on map
+    function LocationMarker() {
+        useMapEvents({
+            click(e) {
+                setFormData({
+                    ...formData,
+                    lat: e.latlng.lat.toString(),
+                    lon: e.latlng.lng.toString(),
+                });
+            },
+        });
+
+        return formData.lat && formData.lon ? (
+            <Marker
+                position={[parseFloat(formData.lat), parseFloat(formData.lon)]}
+                icon={markerIcon}
+            />
+        ) : null;
+    }
 
     const handleInputChange = (
         e: React.ChangeEvent<
@@ -43,15 +70,19 @@ export default function NewAuction() {
         setErrorMessage("");
         setSuccessMessage("");
 
-        const form = new FormData(e.currentTarget);
+        if (!formData.lat || !formData.lon) {
+            setErrorMessage("Please select a location on the map.");
+            return;
+        }
+
         const payload = {
-            name: form.get("name") as string,
-            buyPrice: Number(form.get("buyPrice")),
-            firstBid: Number(form.get("firstBid")),
-            lat: Number(form.get("lat")),
-            lon: Number(form.get("lon")),
-            description: form.get("description") as string,
-            category: form.get("category") as string,
+            name: formData.name,
+            buyPrice: Number(formData.buyPrice),
+            firstBid: Number(formData.firstBid),
+            lat: Number(formData.lat),
+            lon: Number(formData.lon),
+            description: formData.description,
+            category: formData.category,
         };
 
         try {
@@ -112,28 +143,28 @@ export default function NewAuction() {
                             min={0}
                             required
                         />
-                        <input
-                            type="number"
-                            name="lat"
-                            placeholder="Latitude"
-                            value={formData.lat}
-                            onChange={handleInputChange}
-                            className="border p-2 rounded"
-                            min={-90}
-                            max={90}
-                            required
-                        />
-                        <input
-                            type="number"
-                            name="lon"
-                            placeholder="Longitude"
-                            value={formData.lon}
-                            onChange={handleInputChange}
-                            className="border p-2 rounded"
-                            min={-180}
-                            max={180}
-                            required
-                        />
+
+                        {/* 🌍 Map Picker */}
+                        <div className="h-64 w-full rounded-lg overflow-hidden border">
+                            <MapContainer
+                                center={[37.9838, 23.7275]} // Default center (Athens)
+                                zoom={5}
+                                scrollWheelZoom={true}
+                                className="h-full w-full"
+                            >
+                                <TileLayer
+                                    attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+                                    url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
+                                />
+                                <LocationMarker />
+                            </MapContainer>
+                        </div>
+                        {formData.lat && formData.lon && (
+                            <p className="text-sm text-gray-700 text-center">
+                                Selected: {formData.lat}, {formData.lon}
+                            </p>
+                        )}
+
                         <textarea
                             name="description"
                             placeholder="Description"

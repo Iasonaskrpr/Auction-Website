@@ -2,8 +2,20 @@
 
 import { useParams } from "next/navigation";
 import { useEffect, useState } from "react";
+import { MapContainer, TileLayer, Marker, Popup } from "react-leaflet";
+import "leaflet/dist/leaflet.css";
+import L from "leaflet";
+
 import { getAuctionDetails, getAuctionBids, placeBid } from "@/apiClient";
 import { SellerAuction, Bid } from "@/components/types";
+
+// Fix Leaflet marker icon (default won't load in Next.js)
+const markerIcon = new L.Icon({
+    iconUrl: "https://unpkg.com/leaflet@1.9.4/dist/images/marker-icon.png",
+    shadowUrl: "https://unpkg.com/leaflet@1.9.4/dist/images/marker-shadow.png",
+    iconSize: [25, 41],
+    iconAnchor: [12, 41],
+});
 
 export default function BuyerAuctionFunction() {
     const params = useParams();
@@ -95,7 +107,18 @@ export default function BuyerAuctionFunction() {
 
         try {
             setLoading(true);
-            await placeBid(auctionId, parseFloat(bidAmount));
+            if (
+                confirm(
+                    `Are you sure you want to place a bid of $${parseFloat(
+                        bidAmount
+                    ).toFixed(2)}?`
+                )
+            ) {
+                await placeBid(auctionId, parseFloat(bidAmount));
+            } else {
+                setLoading(false);
+                return;
+            }
             alert("Bid submitted successfully!");
             setBidAmount("");
 
@@ -175,10 +198,34 @@ export default function BuyerAuctionFunction() {
                     <p>
                         <strong>Bids:</strong> {auctionDetails.numberOfBids}
                     </p>
-                    <p>
-                        <strong>Location:</strong> Lat {auctionDetails.lat}, Lon{" "}
-                        {auctionDetails.lon}
-                    </p>
+                    {/* Map instead of raw coordinates */}
+                    <div className="col-span-1 sm:col-span-2 h-64 rounded overflow-hidden">
+                        <MapContainer
+                            center={[auctionDetails.lat, auctionDetails.lon]}
+                            zoom={13}
+                            scrollWheelZoom={false}
+                            className="h-full w-full rounded-lg shadow"
+                        >
+                            <TileLayer
+                                attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+                                url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
+                            />
+                            <Marker
+                                position={[
+                                    auctionDetails.lat,
+                                    auctionDetails.lon,
+                                ]}
+                                icon={markerIcon}
+                            >
+                                <Popup>
+                                    {auctionDetails.name}
+                                    <br />
+                                    Lat: {auctionDetails.lat}, Lon:{" "}
+                                    {auctionDetails.lon}
+                                </Popup>
+                            </Marker>
+                        </MapContainer>
+                    </div>
                 </div>
 
                 {/* Dates */}
@@ -252,7 +299,7 @@ export default function BuyerAuctionFunction() {
                         <div className="overflow-x-auto rounded-lg border-2 border-gray-300 ">
                             <table className="w-full border border-gray-300 text-sm sm:text-base bg-[#667f59]">
                                 <thead>
-                                    <tr className="bg-[#333030]">
+                                    <tr className="bg-[#333030] text-white">
                                         <th className="p-2 text-left ">
                                             Bidder
                                         </th>

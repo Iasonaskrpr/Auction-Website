@@ -228,16 +228,16 @@ export async function getAuctionBids(auctionId: string) {
 export async function searchAuctions({
     q,
     category,
-    Locationlat,
-    Locationlon,
+    lat,
+    lon,
     radiusKm,
     priceMin,
     priceMax,
 }: {
     q?: string;
     category?: string;
-    Locationlat?: number;
-    Locationlon?: number;
+    lat?: number;
+    lon?: number;
     radiusKm?: number;
     priceMin?: number;
     priceMax?: number;
@@ -246,12 +246,12 @@ export async function searchAuctions({
 
     if (q) params.append("q", q);
     if (category) params.append("category", category);
-    if (Locationlat) params.append("Locationlat", String(Locationlat));
-    if (Locationlon) params.append("Locationlon", String(Locationlon));
+    if (lat) params.append("lat", String(lat));
+    if (lon) params.append("lon", String(lon));
     if (radiusKm) params.append("radius", String(radiusKm));
     if (priceMin) params.append("priceMin", String(priceMin));
     if (priceMax) params.append("priceMax", String(priceMax));
-
+    console.log(params.toString());
     return fetchWithAuth(`/auction/search?${params.toString()}`, {
         method: "POST",
     });

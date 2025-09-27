@@ -3,29 +3,30 @@
 import { useState, useEffect } from "react";
 import { logout, getCurrentUserInfo, searchAuctions } from "@/apiClient";
 import { useRouter } from "next/navigation";
+import {
+    MapContainer,
+    TileLayer,
+    Marker,
+    Circle,
+    useMapEvents,
+} from "react-leaflet";
+import type { LatLngExpression } from "leaflet";
+import "leaflet/dist/leaflet.css";
 
 export default function BuyerView() {
     const [username, setUsername] = useState<string | null>(null);
     const [searchResults, setSearchResults] = useState<any[]>([]);
     const [loading, setLoading] = useState(false);
 
-    useEffect(() => {
-        (async () => {
-            const userInfo = await getCurrentUserInfo();
-            if (userInfo.info.username) {
-                setUsername(userInfo.info.username);
-            }
-        })();
-    }, []);
-
     const [formData, setFormData] = useState({
         q: "",
         category: "",
-        lat: "",
-        lon: "",
-        radiusKm: "",
+        lat: null as number | null,
+        lon: null as number | null,
+        radiusKm: 5,
         priceMin: "",
         priceMax: "",
+        useLocation: false,
     });
 
     const router = useRouter();
@@ -39,8 +40,17 @@ export default function BuyerView() {
         tanDark: "#b3b37e",
         tanLight: "#d8ceae",
         offWhite: "#f0f0e4",
-
     };
+
+    /* Fetch current user */
+    useEffect(() => {
+        (async () => {
+            const userInfo = await getCurrentUserInfo();
+            if (userInfo.info.username) {
+                setUsername(userInfo.info.username);
+            }
+        })();
+    }, []);
 
     /* Logout Handler */
     const handleLogout = async () => {
@@ -51,30 +61,48 @@ export default function BuyerView() {
     const handleInputChange = (
         e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>
     ) => {
-        const { name, value } = e.target;
-        setFormData((prev) => ({ ...prev, [name]: value }));
+        const { name, value, type, checked } = e.target as HTMLInputElement;
+        if (name === "lat" || name === "lon" || name === "radiusKm") {
+            setFormData((prev) => ({
+                ...prev,
+                [name]: value === "" ? null : Number(value),
+            }));
+        } else if (name === "useLocation") {
+            setFormData((prev) => ({ ...prev, useLocation: checked }));
+        } else {
+            setFormData((prev) => ({ ...prev, [name]: value }));
+        }
     };
 
     const handleSearch = async () => {
-        /* All should not be empty */
-        if (formData.q.trim() === "" && formData.category === "" &&
-            formData.lat.trim() === "" && formData.lon.trim() === "" &&
-            formData.radiusKm.trim() === "" && formData.priceMin.trim() === "" &&
-            formData.priceMax.trim() === "") {
+        if (
+            formData.q.trim() === "" &&
+            formData.category === "" &&
+            (!formData.useLocation || (formData.lat === null && formData.lon === null)) &&
+            formData.priceMin.trim() === "" &&
+            formData.priceMax.trim() === ""
+        ) {
             alert("Please enter a search term or select a filter");
             return;
         }
-
         try {
             setLoading(true);
+            console.log(formData.useLocation, formData.lat !== null, formData.lon !== null);
             const results = await searchAuctions({
                 q: formData.q || undefined,
                 category: formData.category || undefined,
-                Locationlat: formData.lat ? parseFloat(formData.lat) : undefined,
-                Locationlon: formData.lon ? parseFloat(formData.lon) : undefined,
-                radiusKm: formData.radiusKm
-                    ? parseFloat(formData.radiusKm)
-                    : undefined,
+                lat:
+                    formData.useLocation && formData.lat !== null
+                        ? formData.lat
+                        : undefined,
+                lon:
+                    formData.useLocation && formData.lon !== null
+                        ? formData.lon
+                        : undefined,
+                radiusKm:
+                    formData.useLocation && formData.radiusKm !== null
+                        ? formData.radiusKm
+                        : undefined,
                 priceMin: formData.priceMin
                     ? parseFloat(formData.priceMin)
                     : undefined,
@@ -82,6 +110,7 @@ export default function BuyerView() {
                     ? parseFloat(formData.priceMax)
                     : undefined,
             });
+            console.log(results);
             setSearchResults(results);
         } catch (err) {
             console.error("Failed to search auctions:", err);
@@ -91,6 +120,27 @@ export default function BuyerView() {
         }
     };
 
+    // Component for handling map clicks
+    function LocationSelector() {
+        useMapEvents({
+            click(e) {
+                if (formData.useLocation) {
+                    setFormData((prev) => ({
+                        ...prev,
+                        lat: e.latlng.lat,
+                        lon: e.latlng.lng,
+                    }));
+                }
+            },
+        });
+        return null;
+    }
+
+    const position: LatLngExpression =
+        formData.lat !== null && formData.lon !== null
+            ? [formData.lat, formData.lon]
+            : [37.9838, 23.7275]; // Default: Athens
+
     return (
         <div
             className="min-h-screen p-8"
@@ -98,24 +148,21 @@ export default function BuyerView() {
         >
             {/* Top Bar */}
             <div className="flex flex-col sm:flex-row justify-between items-center mb-8 gap-4 sm:gap-0">
-                {/* Optional greeting for larger screens only */}
-                <div className="text-[#333030] text-2xl font-bold text-center sm:text-left text-dark hidden sm:block">
+                <div className="text-[#333030] text-2xl font-bold hidden sm:block">
                     Welcome, {username}!
                 </div>
 
-                <div className="flex flex-wrap justify-center sm:flex-row items-center gap-2 sm:gap-4 w-full sm:w-auto">
-                    {/* Messages */}
+                <div className="flex flex-wrap gap-2 sm:gap-4">
                     <div
-                        className="flex items-center gap-2 cursor-pointer px-4 py-2 rounded-lg shadow font-semibold"
+                        className="px-4 py-2 rounded-lg shadow font-semibold cursor-pointer"
                         style={{ backgroundColor: colors.tanDark }}
                         onClick={() => alert("Open Messages")}
                     >
                         Messages
                     </div>
 
-                    {/* Change to Buyer */}
                     <button
-                        className="px-4 py-2 rounded-lg font-semibold transition cursor-pointer"
+                        className="px-4 py-2 rounded-lg font-semibold"
                         style={{
                             backgroundColor: colors.oliveLight,
                             color: colors.offWhite,
@@ -125,9 +172,8 @@ export default function BuyerView() {
                         Seller View
                     </button>
 
-                    {/* Logout */}
                     <button
-                        className="px-4 py-2 rounded-lg font-semibold transition cursor-pointer"
+                        className="px-4 py-2 rounded-lg font-semibold"
                         style={{
                             backgroundColor: colors.blueGray,
                             color: colors.offWhite,
@@ -141,11 +187,10 @@ export default function BuyerView() {
 
             {/* Main Section */}
             <div className="grid grid-cols-3 gap-6 w-[95%] mx-auto">
-                {/* Left side (Search + Auction Box) */}
+                {/* Left side */}
                 <div className="col-span-2 flex flex-col gap-4 text-black">
                     {/* Search + Filters */}
                     <div className="flex flex-col gap-3 p-4 rounded-lg shadow bg-[#4d5966]">
-                        {/* Search bar */}
                         <input
                             type="text"
                             name="q"
@@ -155,12 +200,11 @@ export default function BuyerView() {
                             onChange={handleInputChange}
                         />
 
-                        {/* Category */}
                         <select
                             name="category"
                             value={formData.category}
                             onChange={handleInputChange}
-                            className="border p-2 rounded text-[black]"
+                            className="border p-2 rounded text-black"
                         >
                             <option value="">Select Category</option>
                             <option value="ELECTRONICS">Electronics</option>
@@ -170,35 +214,34 @@ export default function BuyerView() {
                             <option value="OTHER">Other</option>
                         </select>
 
-                        {/* Location + Radius */}
-                        <div className="grid grid-cols-3 gap-2">
+                        {/* Radius slider + checkbox */}
+                        <div className="flex items-center gap-2">
+                            <label className="text-white">Radius:</label>
                             <input
-                                type="number"
-                                name="lat"
-                                placeholder="Latitude"
-                                className="p-2 border rounded"
-                                value={formData.lat}
-                                onChange={handleInputChange}
-                            />
-                            <input
-                                type="number"
-                                name="lon"
-                                placeholder="Longitude"
-                                className="p-2 border rounded"
-                                value={formData.lon}
-                                onChange={handleInputChange}
-                            />
-                            <input
-                                type="number"
+                                type="range"
+                                min="1"
+                                max="50"
+                                step="1"
                                 name="radiusKm"
-                                placeholder="Radius (km)"
-                                className="p-2 border rounded"
-                                value={formData.radiusKm}
+                                value={formData.radiusKm || 5}
                                 onChange={handleInputChange}
+                                disabled={!formData.useLocation}
                             />
+                            <span className="text-white">
+                                {formData.radiusKm || 5} km
+                            </span>
+                            <label className="text-white flex items-center gap-1">
+                                <input
+                                    type="checkbox"
+                                    name="useLocation"
+                                    checked={formData.useLocation}
+                                    onChange={handleInputChange}
+                                />
+                                Use location
+                            </label>
                         </div>
 
-                        {/* Price Range */}
+                        {/* Price range */}
                         <div className="grid grid-cols-2 gap-2">
                             <input
                                 type="number"
@@ -230,7 +273,7 @@ export default function BuyerView() {
                         </button>
                     </div>
 
-                    {/* Auction Search Results */}
+                    {/* Auction Results */}
                     <div
                         className="rounded-xl shadow-md p-6 h-[60vh] overflow-y-auto"
                         style={{
@@ -238,111 +281,65 @@ export default function BuyerView() {
                             color: colors.blueGray,
                         }}
                     >
-                        <div className="overflow-y-auto h-[60vh]">
-                            {loading ? (
-                                <p className="text-center text-lg font-medium text-gray-700">
-                                    Loading...
-                                </p>
-                            ) : searchResults.filter(
-                                  (a) => a.auctionerId !== username
-                              ).length === 0 ? (
-                                <p className="text-center text-lg font-medium text-gray-700">
-                                    No results yet
-                                </p>
-                            ) : (
-                                searchResults
-                                    .filter(
-                                        (auction) =>
-                                            auction.auctionerId !== username
-                                    ) // exclude user's own auctions
-                                    .map((auction) => (
-                                        <div
-                                            key={auction.itemID}
-                                            className="mb-4 p-4 rounded-lg shadow bg-white hover:shadow-lg transition cursor-pointer"
-                                            onClick={() => router.push(`buyerView/auction/${auction.itemID}`)}
-                                        >
-                                            <h3 className="font-bold text-lg mb-1">
-                                                {auction.name}
-                                            </h3>
-                                            <p className="text-sm text-gray-700 mb-1">
-                                                {auction.description}
-                                            </p>
-                                            <p className="text-sm text-gray-600 mb-1">
-                                                <strong>Category:</strong>{" "}
-                                                {auction.category} —{" "}
-                                                {auction.currently ? ( 
-                                                    <span className="text-[#667f59] font-semibold">
-                                                        <strong>Current Bid:</strong> ${Number(auction.currently).toFixed(2)}
-                                                    </span>
-                                                ) : (
-                                                    <span className="text-[#667f59] font-semibold">
-                                                        <strong>Starting Bid:</strong> ${Number(auction.firstBid).toFixed(2)}
-                                                
-                                                    </span>
-                                                )}
-                                            </p>
-                                            <p className="text-sm text-gray-600 mb-1">
-                                                <strong>Number of Bids:</strong>{" "}
-                                                {auction.numberOfBids}
-                                            </p>
-                                            <p className="text-sm text-gray-600 mb-1">
-                                                <strong>Location:</strong>{" "}
-                                                {auction.lat && auction.lon
-                                                    ? `Lat: ${auction.lat}, Lon: ${auction.lon}`
-                                                    : "Unknown"}
-                                            </p>
-                                            <p className="text-sm text-gray-600 mb-1">
-                                                <strong>Auctioneer:</strong>{" "}
-                                                {auction.auctionerId}
-                                            </p>
-                                            {auction.startedAt &&
-                                                auction.endsAt && (
-                                                    <p className="text-xs text-gray-500">
-                                                        <strong>Starts:</strong>{" "}
-                                                        {new Date(
-                                                            auction.startedAt
-                                                        ).toLocaleString(
-                                                            undefined,
-                                                            {
-                                                                hour12: false,
-                                                                hour: "2-digit",
-                                                                minute: "2-digit",
-                                                                second: "2-digit",
-                                                                day: "2-digit",
-                                                                month: "2-digit",
-                                                                year: "numeric",
-                                                            }
-                                                        )}{" "}
-                                                        — <strong>Ends:</strong>{" "}
-                                                        {new Date(
-                                                            auction.endsAt
-                                                        ).toLocaleString(
-                                                            undefined,
-                                                            {
-                                                                hour12: false,
-                                                                hour: "2-digit",
-                                                                minute: "2-digit",
-                                                                second: "2-digit",
-                                                                day: "2-digit",
-                                                                month: "2-digit",
-                                                                year: "numeric",
-                                                            }
-                                                        )}
-                                                    </p>
-                                                )}
-                                        </div>
-                                    ))
-                            )}
-                        </div>
+                        {loading ? (
+                            <p className="text-center">Loading...</p>
+                        ) : searchResults.filter(
+                              (a) => a.auctionerId !== username
+                          ).length === 0 ? (
+                            <p className="text-center">No results yet</p>
+                        ) : (
+                            searchResults
+                                .filter((a) => a.auctionerId !== username)
+                                .map((auction) => (
+                                    <div
+                                        key={auction.itemID}
+                                        className="mb-4 p-4 rounded-lg shadow bg-white hover:shadow-lg cursor-pointer"
+                                        onClick={() =>
+                                            router.push(
+                                                `buyerView/auction/${auction.itemID}`
+                                            )
+                                        }
+                                    >
+                                        <h3 className="font-bold text-lg mb-1">
+                                            {auction.name}
+                                        </h3>
+                                        <p className="text-sm text-gray-700">
+                                            {auction.description}
+                                        </p>
+                                    </div>
+                                ))
+                        )}
                     </div>
                 </div>
 
-                {/* Right side (Placeholder box) */}
-                <div
-                    className="rounded-xl shadow-md p-6 h-[60vh]"
-                    style={{ backgroundColor: colors.oliveLight }}
-                >
-                    {/* Reserved for future content */}
+                {/* Right side → Map */}
+                <div className="rounded-xl shadow-md overflow-hidden h-[60vh]">
+                    <MapContainer
+                        center={position}
+                        zoom={formData.lat !== null ? 13 : 5}
+                        scrollWheelZoom={true}
+                        className="h-full w-full"
+                    >
+                        <TileLayer
+                            attribution='&copy; <a href="https://www.openstreetmap.org/">OSM</a>'
+                            url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
+                        />
+                        <LocationSelector />
+                        {formData.lat !== null && formData.lon !== null && formData.useLocation && (
+                            <>
+                                <Marker position={position} />
+                                <Circle
+                                    center={position}
+                                    radius={(formData.radiusKm || 5) * 1000}
+                                    pathOptions={{
+                                        color: "#667f59",
+                                        fillColor: "#88985b",
+                                        fillOpacity: 0.3,
+                                    }}
+                                />
+                            </>
+                        )}
+                    </MapContainer>
                 </div>
             </div>
         </div>
