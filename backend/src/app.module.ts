@@ -15,6 +15,7 @@ import { LoggerMiddleware } from './middleware';
 import { ScheduleModule } from '@nestjs/schedule';
 import { RatingModule } from './rating/rating.module';
 import { MessagesModule } from './messages/messages.module';
+import { TasksModule } from './tasks/tasks.module';
 
 @Module({
   imports: [PrismaModule, 
@@ -26,6 +27,7 @@ import { MessagesModule } from './messages/messages.module';
             ThrottlerModule.forRoot([{ttl: 60000,limit: 50, }]), 
             UserModule,
             ScheduleModule.forRoot(),
+            TasksModule,
             RatingModule,
             MessagesModule,
           ],
