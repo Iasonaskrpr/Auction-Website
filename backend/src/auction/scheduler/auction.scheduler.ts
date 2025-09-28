@@ -1,10 +1,10 @@
 import { Injectable } from '@nestjs/common';
 import { SchedulerRegistry } from '@nestjs/schedule';
-import { PrismaService } from 'src/prisma/prisma.service';
+import { PrismaService } from '../../prisma/prisma.service';
 
 /* Auction Schedule, for managing auction events */
 @Injectable()
-export class auctionScheduler {
+export class AuctionScheduler {
     constructor(
         private schedulerRegistry: SchedulerRegistry,
         private prisma: PrismaService,

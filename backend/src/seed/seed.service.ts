@@ -5,7 +5,7 @@ import * as fs from 'fs';
 import { parseStringPromise } from 'xml2js';
 import path from 'path';
 import { faker } from '@faker-js/faker';
-import { auctionScheduler } from 'src/auction/scheduler';
+import { AuctionScheduler } from '../auction/scheduler';
 
 @Injectable()
 export class SeedService {
@@ -13,7 +13,7 @@ export class SeedService {
 
   constructor(
           private prisma: PrismaService,
-          private scheduler: auctionScheduler,
+          private scheduler: AuctionScheduler,
       ) {}
 
   /** Clears all data from the database */

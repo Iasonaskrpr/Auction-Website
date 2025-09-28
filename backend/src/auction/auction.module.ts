@@ -1,10 +1,12 @@
 import { Module } from '@nestjs/common';
+import { ScheduleModule } from '@nestjs/schedule';
 import { AuctionService } from './auction.service';
 import { AuctionController } from './auction.controller';
-import { auctionScheduler } from './scheduler';
+import { AuctionScheduler } from './scheduler/auction.scheduler';
 
 @Module({
-    providers: [AuctionService, auctionScheduler],
+    imports: [ScheduleModule],
+    providers: [AuctionService, AuctionScheduler], // <-- provide the class
     controllers: [AuctionController],
 })
 export class AuctionModule {}

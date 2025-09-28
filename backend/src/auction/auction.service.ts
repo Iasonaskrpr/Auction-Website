@@ -10,13 +10,13 @@ import { PrismaService } from 'src/prisma/prisma.service';
 import { Auction, Category } from '@prisma/client';
 import { editAuctionDto } from './dto/edit-auction.dto';
 import { PrismaClientKnownRequestError } from '@prisma/client/runtime/library';
-import { auctionScheduler } from './scheduler';
+import { AuctionScheduler } from './scheduler';
 
 @Injectable()
 export class AuctionService {
     constructor(
         private prisma: PrismaService,
-        private scheduler: auctionScheduler,
+        private scheduler: AuctionScheduler,
     ) {}
 
     /* Create a new auction for a given user */
