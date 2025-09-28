@@ -1,7 +1,13 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { logout, getCurrentUserInfo, searchAuctions, getBookmarks } from "@/apiClient";
+import {
+    logout,
+    getCurrentUserInfo,
+    searchAuctions,
+    getBookmarks,
+    getRecommendations,
+} from "@/apiClient";
 import { useRouter } from "next/navigation";
 import dynamic from "next/dynamic";
 
@@ -21,7 +27,9 @@ export default function BuyerView() {
             (async () => {
                 try {
                     const bookmarks = await getBookmarks();
-                    const bookmarkedIds = bookmarks.map((b: any) => b.auctionId);
+                    const bookmarkedIds = bookmarks.map(
+                        (b: any) => b.auctionId
+                    );
                     setBookmarkedIds(bookmarkedIds);
                 } catch (err) {
                     console.error("Failed to fetch bookmarks:", err);
@@ -76,6 +84,21 @@ export default function BuyerView() {
         await logout();
         router.push("/");
     };
+
+    const [recommendations, setRecommendations] = useState<any[]>([]);
+
+    useEffect(() => {
+        if (!isGuest) {
+            (async () => {
+                try {
+                    const recs = await getRecommendations();
+                    setRecommendations(recs);
+                } catch (err) {
+                    console.error("Failed to fetch recommendations:", err);
+                }
+            })();
+        }
+    }, [isGuest, username]);
 
     const handleInputChange = (
         e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>
@@ -148,7 +171,10 @@ export default function BuyerView() {
         });
 
     return (
-        <div className="min-h-screen p-8" style={{ backgroundColor: colors.offWhite }}>
+        <div
+            className="min-h-screen p-8"
+            style={{ backgroundColor: colors.offWhite }}
+        >
             {/* Top Bar */}
             <div className="flex flex-col sm:flex-row justify-between items-center mb-8 gap-4 sm:gap-0">
                 <div className="text-[#333030] text-2xl font-bold hidden sm:block">
@@ -161,7 +187,9 @@ export default function BuyerView() {
                             <div
                                 className="px-4 py-2 rounded-lg shadow font-semibold cursor-pointer"
                                 style={{ backgroundColor: colors.tanDark }}
-                                onClick={() => router.push("/home/buyerView/messages")}
+                                onClick={() =>
+                                    router.push("/home/buyerView/messages")
+                                }
                             >
                                 Messages
                             </div>
@@ -234,7 +262,9 @@ export default function BuyerView() {
                                 onChange={handleInputChange}
                                 disabled={!formData.useLocation}
                             />
-                            <span className="text-white">{formData.radiusKm || 5} km</span>
+                            <span className="text-white">
+                                {formData.radiusKm || 5} km
+                            </span>
                             <label className="text-white flex items-center gap-1">
                                 <input
                                     type="checkbox"
@@ -292,8 +322,12 @@ export default function BuyerView() {
                             <p className="text-center">No results yet</p>
                         ) : (
                             sortedResults.map((auction) => {
-                                const isBookmarked = bookmarkedIds.includes(auction.itemID);
-                                console.log(`Auction ${auction.itemID} bookmarked: ${isBookmarked}`);
+                                const isBookmarked = bookmarkedIds.includes(
+                                    auction.itemID
+                                );
+                                console.log(
+                                    `Auction ${auction.itemID} bookmarked: ${isBookmarked}`
+                                );
                                 return (
                                     <div
                                         key={auction.itemID}
@@ -309,8 +343,12 @@ export default function BuyerView() {
                                             )
                                         }
                                     >
-                                        <h3 className="font-bold text-lg mb-1">{auction.name}</h3>
-                                        <p className="text-sm text-gray-700">{auction.description}</p>
+                                        <h3 className="font-bold text-lg mb-1">
+                                            {auction.name}
+                                        </h3>
+                                        <p className="text-sm text-gray-700">
+                                            {auction.description}
+                                        </p>
                                     </div>
                                 );
                             })
@@ -321,10 +359,33 @@ export default function BuyerView() {
                 {/* Right side → Map */}
                 <div className="flex flex-col gap-4">
                     <div className="rounded-xl shadow-md overflow-hidden h-[60vh]">
-                        <MapClient formData={formData} setFormData={setFormData} />
+                        <MapClient
+                            formData={formData}
+                            setFormData={setFormData}
+                        />
                     </div>
-                    <div className="text-sm text-gray-600 bg-white p-2 rounded-lg shadow">
-                        Recommendations
+                    <div className="text-sm text-gray-600 bg-white p-2 rounded-lg shadow overflow-y-auto h-[calc(60vh-8px)]">
+                        <h3 className="font-bold mb-2">Recommendations</h3>
+                        {recommendations.length === 0 ? (
+                            <p>No recommendations yet</p>
+                        ) : (
+                            recommendations.map((rec) => (
+                                <div
+                                    key={rec.itemID}
+                                    className="mb-2 p-2 rounded shadow cursor-pointer hover:bg-gray-100"
+                                    onClick={() =>
+                                        router.push(
+                                            `buyerView/auction/${rec.itemID}`
+                                        )
+                                    }
+                                >
+                                    <p className="font-semibold">{rec.name}</p>
+                                    <p className="text-sm text-gray-500">
+                                        {rec.description}
+                                    </p>
+                                </div>
+                            ))
+                        )}
                     </div>
                 </div>
             </div>
