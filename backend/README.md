@@ -50,9 +50,8 @@ npm run start:dev
 ### Auction: 
 - #### GET
     - `https://localhost:3333/api/auction/getAuction/:auctionId`    ✅
-    - `https://localhost:3333/api/auction/getLastBid/:auctionId`
     - `https://localhost:3333/api/auction/Bids/:auctionId`          ✅
-    - `https://localhost:3333/api/auction/bookmarks`
+    - `https://localhost:3333/api/auction/bookmarks`                ✅
 - #### PATCH
     - `https://localhost:3333/api/auction/start`                    ✅
     - `https://localhost:3333/api/auction/edit`                     ✅
@@ -60,10 +59,10 @@ npm run start:dev
 - #### POST
     - `https://localhost:3333/api/auction/search`                   ✅
     - `https://localhost:3333/api/auction/create`                   ✅
-    - `https://localhost:3333/api/auction/bookmark/:auctionId`
+    - `https://localhost:3333/api/auction/bookmark/:auctionId`      ✅
 - #### DELETE
     - `https://localhost:3333/api/auction/delete`                   ✅
-    - `https://localhost:3333/api/auction/bookmark/:auctionId`       
+    - `https://localhost:3333/api/auction/bookmark/:auctionId`      ✅
 
 ### Auth: 
 - #### POST
@@ -76,30 +75,27 @@ npm run start:dev
 
 ### Messages: 
 - #### GET
-    - `https://localhost:3333/api/messages/GetIncoming`
-    - `https://localhost:3333/api/messages/GetOutgoing`
-    - `https://localhost:3333/api/messages/GetMessage/:messageId`
+    - `https://localhost:3333/api/messages/GetIncoming`             ✅
+    - `https://localhost:3333/api/messages/GetOutgoing`             ✅
+    - `https://localhost:3333/api/messages/GetMessage/:messageId`   ✅
 - #### POST
-    - `https://localhost:3333/api/messages/SendMessage`
+    - `https://localhost:3333/api/messages/SendMessage`             ✅
 
 ### Ratings: 
 - #### POST
-    - `https://localhost:3333/api/rating/GiveBuyerRating/:auctionId`
-    - `https://localhost:3333/api/rating/GiveSellerRating/:auctionId`
+    - `https://localhost:3333/api/rating/GiveBuyerRating`    ✅
+    - `https://localhost:3333/api/rating/GiveSellerRating`   ✅
 ### Me: 
 - #### GET
-    - `https://localhost:3333/api/me/myInfo`     ✅
-    - `https://localhost:3333/api/me/myAuctions` ✅
+    - `https://localhost:3333/api/me/myInfo`         ✅
+    - `https://localhost:3333/api/me/myAuctions`     ✅
+    - `https://localhost:3333/api/me/recomendations` ✅
 ### User: 
 - #### GET
-    - `https://localhost:3333/api/user/:username`
-    - `https://localhost:3333/api/user/auctions/:username`
-    - `https://localhost:3333/api/user/ratings/seller/:username`
-    - `https://localhost:3333/api/user/ratings/buyer/:username`
-    - `https://localhost:3333/api/user/ratings/recomendations`
-
-### OTHER
-Still need rating system, user profile to check bids, tracking user algorithm etc.
+    - `https://localhost:3333/api/user/:username`                   ✅
+    - `https://localhost:3333/api/user/auctions/:username`          ✅
+    - `https://localhost:3333/api/user/ratings/seller/:username`    ✅
+    - `https://localhost:3333/api/user/ratings/buyer/:username`     ✅
 
 ## 🛠️ Implementation 
 

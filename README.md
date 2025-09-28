@@ -1,22 +1,7 @@
-# Auction webiste project
+# Auction website project
 
-## Backend
-### How to run 
-1. **Install dependencies**
-```bash
-npm install
-```
+- **Kalafatsis Kyriakos sdi2200058**
+- **Karaprodromidhs Iasonas sdi2200064**
 
 
-2. **Start the database using Docker**
-```bash
-docker compose up -d
-```
-
-
-3. **Start the application**
-```bash
-npm run start:dev
-```
-
-**Tip:** Make sure you have both **Docker** and **Node.js / npm** installed on your system before running these commands.
+The documentation of the project exists seperately in the backend and the frontend folders.

@@ -66,6 +66,9 @@ export class auctionScheduler {
                 itemID,
             },
         });
+        console.log(`Auction ${itemID} ended.`);
+        console.log(auction);
+        console.log(auction?.highestBidder);
         if (auction && auction.highestBidder) {
             await this.prisma.auction.update({
                 where: {
@@ -80,17 +83,17 @@ export class auctionScheduler {
                     username: auction.highestBidder,
                 },
                 select: {
-                    canMessage: true,
+                    canMessageSeller: true,
                 },
             });
             /* Make sure that the winner and auctioner can message each other */
-            if (winner && winner.canMessage.includes(auction.auctionerId)) {
+            if (winner && !winner.canMessageSeller.includes(auction.auctionerId)) {
                 await this.prisma.user.update({
                     where: {
                         username: auction.highestBidder,
                     },
                     data: {
-                        canMessage: { push: auction.auctionerId },
+                        canMessageSeller: { push: auction.auctionerId },
                     },
                 });
                 await this.prisma.user.update({
@@ -98,7 +101,7 @@ export class auctionScheduler {
                         username: auction.auctionerId,
                     },
                     data: {
-                        canMessage: { push: auction.highestBidder },
+                        canMessageBuyer: { push: auction.highestBidder },
                     },
                 });
             }

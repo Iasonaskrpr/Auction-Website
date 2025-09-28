@@ -8,14 +8,14 @@ export class RatingController {
     constructor(private ratingService : RatingService){}
 
     /* Gives a rating to the buyer */
-    @Post("GiveBuyerRating/:auctionId")
-    async GiveBuyerRating(@Body() dto: ratingDTO, @Query("auctionId") auctionId: string, @GetCurrentUser("sub") userId: string){
-        return await this.ratingService.GiveBuyerRating(dto,auctionId, userId);
+    @Post("GiveBuyerRating")
+    async GiveBuyerRating(@Body() dto: ratingDTO, @GetCurrentUser("sub") userId: string){
+        return await this.ratingService.GiveBuyerRating(dto, userId);
     }
 
     /* Gives a rating to the seller */
-    @Post("GiveSellerRating/:auctionId")
-    async GiveSellerRating(@Body() dto: ratingDTO, @Query("auctionId") auctionId: string, @GetCurrentUser("sub") userId: string){
-        return await this.ratingService.GiveSellerRating(dto,auctionId, userId);
+    @Post("GiveSellerRating")
+    async GiveSellerRating(@Body() dto: ratingDTO, @GetCurrentUser("sub") userId: string){
+        return await this.ratingService.GiveSellerRating(dto,  userId);
     }
 }

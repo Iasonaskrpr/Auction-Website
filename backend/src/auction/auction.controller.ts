@@ -98,8 +98,8 @@ export class AuctionController {
             {
                 q,
                 category,
-                locationLat: lat,
-                locationLon: lon,
+                lat: lat,
+                lon: lon,
                 radiusKm,
                 priceMin,
                 priceMax,
@@ -117,14 +117,7 @@ export class AuctionController {
     ) {
         return await this.auctionService.submitBid(auctionId, userId, dto);
     }
-
-    /* Get latest bid for an auction */
-    @Public()
-    @Get('getLastBid/:auctionId')
-    async getLatestBid(@Param('auctionId') auctionId: string) {
-        return await this.auctionService.getLatestBid(auctionId);
-    }
-
+    
     /* Get last N bids for an auction */
     @Public()
     @Get('Bids/:auctionId')

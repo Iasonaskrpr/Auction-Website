@@ -21,7 +21,8 @@ model User {
   ratingAsBuyer        Float          @default(0.0)
   numOfRatingsAsBuyer  Int            @default(0)
   trackCounter         Int            @default(0)
-  canMessage           String[]
+  canMessageBuyer      String[]
+  canMessageSeller     String[]
   unreadMessages       Int            @default(0)
   bookmarks            Bookmark[]     @relation("UserBookmarks")
   auctions             Auction[]      @relation("UserAuctions")
@@ -62,10 +63,10 @@ model Message {
   messageBody  String
   messageTitle String
   read         Boolean @default(false)
-  auctionId    String
+  createdAt    DateTime @default(now())
+
   sender       User    @relation("MessageSender", fields: [senderId], references: [username], onDelete: Cascade)
   receiver     User    @relation("MessageReceiver", fields: [receiverId], references: [username], onDelete: Cascade)
-  item         Auction @relation("AuctionMessages", fields: [auctionId], references: [itemID])
 }
 
 model Visit {
@@ -92,29 +93,27 @@ model Search {
 }
 
 model SellerRating {
-  id           Int      @id @default(autoincrement())
-  createdAt    DateTime @default(now())
-  score        Int
-  raterId      String
-  rateeId      String
-  desc         String
-  auctionId    String   @unique
-  ratee        User     @relation("UserSellerRatings", fields: [rateeId], references: [username])
-  rater        User     @relation("SellerGivenRatings", fields: [raterId], references: [username])
-  auctionRated Auction  @relation("AuctionSellerRating", fields: [auctionId], references: [itemID])
+  id        Int      @id @default(autoincrement())
+  createdAt DateTime @default(now())
+  score     Int
+  raterId   String
+  rateeId   String
+  desc      String
+
+  ratee     User     @relation("UserSellerRatings", fields: [rateeId], references: [username])
+  rater     User     @relation("SellerGivenRatings", fields: [raterId], references: [username])
 }
 
 model BuyerRating {
-  id           Int      @id @default(autoincrement())
-  createdAt    DateTime @default(now())
-  score        Int
-  desc         String
-  raterId      String
-  rateeId      String
-  auctionId    String   @unique
-  ratee        User     @relation("UserBuyerRatings", fields: [rateeId], references: [username])
-  rater        User     @relation("BuyerGivenRatings", fields: [raterId], references: [username])
-  auctionRated Auction  @relation("AuctionBuyerRating", fields: [auctionId], references: [itemID])
+  id        Int      @id @default(autoincrement())
+  createdAt DateTime @default(now())
+  score     Int
+  desc      String
+  raterId   String
+  rateeId   String
+
+  ratee     User     @relation("UserBuyerRatings", fields: [rateeId], references: [username])
+  rater     User     @relation("BuyerGivenRatings", fields: [raterId], references: [username])
 }
 
 model UserInfo {
@@ -149,17 +148,14 @@ model Auction {
   winnerId      String?
   highestBidder String?
   visits        Int           @default(0)
-  messages      Message[]     @relation("AuctionMessages")
-  visitors      Visit[]       @relation("AuctionVisited")
+
   auctioner     User          @relation("UserAuctions", fields: [auctionerId], references: [username], onDelete: Cascade)
   bids          Bid[]         @relation("AuctionBids")
   winner        User?         @relation("AuctionWinner", fields: [winnerId], references: [username])
-  bRating       BuyerRating?  @relation("AuctionBuyerRating")
-  sRating       SellerRating? @relation("AuctionSellerRating")
   userBookmarks Bookmark[]    @relation("AuctionBookmarks")
-
-  @@unique([auctionerId, name])
+  visitors      Visit[]       @relation("AuctionVisited")   // 👈 re-added
 }
+
 
 model Bid {
   bidId     Int      @id @default(autoincrement())
@@ -176,6 +172,7 @@ model Bid {
 enum GlobalRole {
   USER
   ADMIN
+  GUEST
 }
 
 enum ratingType {

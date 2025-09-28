@@ -24,19 +24,13 @@ export class UserController {
     @Public()
     @Get("ratings/seller/:username")
     async getSellerRatings(@Param("username") userId: string){
-        return await this.userService.getSellerRatings(userId);
+        return await this.userService.getSellerRating(userId);
     }
 
     /* Returns all buyer ratings for a certain user */
     @Public()
     @Get("ratings/buyer/:username")
     async getBuyerRatings(@Param("username") userId: string){
-        return await this.userService.getBuyerRatings(userId);
-    }
-
-    
-    @Get("recomendations")
-    async getRecomendations(@GetCurrentUser("sub") userId: string){
-        return await this.userService.getRecomendations(userId);
+        return await this.userService.getBuyerRating(userId);
     }
 }

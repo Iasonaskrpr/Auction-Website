@@ -14,6 +14,4 @@ export class MessageDTO{
     @IsNotEmpty()
     receiverId: string
 
-    @IsNotEmpty()
-    auctionId: string
 }

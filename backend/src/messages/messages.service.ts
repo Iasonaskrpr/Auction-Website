@@ -63,25 +63,17 @@ export class MessagesService {
                 username: userId
             },
             select:{
-                canMessage: true,
+                canMessageBuyer: true,
+                canMessageSeller: true,
             }
         });
-        if(!sender || !sender.canMessage){
+        if(!sender || !sender.canMessageBuyer && !sender.canMessageSeller){
             throw new NotFoundException("User was not found");
         }
-        else if(!sender.canMessage.includes(dto.receiverId)){
+        else if(!sender.canMessageBuyer.includes(dto.receiverId) && !sender.canMessageSeller.includes(dto.receiverId)){
             throw new BadRequestException("Cannot message this user");
         }
-        const auction = await this.prisma.auction.findUnique({
-            where:{
-                auctionerId: dto.receiverId,
-                winnerId: userId,
-                itemID: dto.auctionId
-            }
-        });
-        if(!auction){
-            throw new BadRequestException("Can't message user regarding this auction");
-        }
+        
         try{
             const message = await this.prisma.message.create({
                 data:{
@@ -89,7 +81,6 @@ export class MessagesService {
                     receiverId: dto.receiverId,
                     messageTitle: dto.title,
                     messageBody: dto.body,
-                    auctionId: dto.auctionId
                 }
             });
             await this.prisma.user.update({
