@@ -1,6 +1,7 @@
 import { Injectable, Logger, OnModuleInit } from '@nestjs/common';
 import { Cron, CronExpression } from '@nestjs/schedule';
 import { spawn } from 'child_process';
+import path from 'path';
 
 @Injectable()
 export class TasksService implements OnModuleInit {
@@ -17,7 +18,9 @@ export class TasksService implements OnModuleInit {
 
   private runRecommender() {
     this.logger.log('Running recommender job...');
-    const python = spawn('python3', ['/home/jason/Website-data-analysis/Model.py']);
+    const modelPath = process.env.PYTHON_MODEL_PATH || path.resolve(__dirname, '../../Recomendation_Model/Model.py');
+
+    const python = spawn('python3', [modelPath]);
 
     python.stdout.on('data', (data) => {
       this.logger.log(`Python: ${data}`);
