@@ -15,7 +15,7 @@ export function middleware(request: NextRequest) {
     const { pathname } = request.nextUrl;
 
     /** Not logged in → redirect to login */
-    if (!refresh_token && pathname !== "/") {
+    if (!refresh_token && pathname !== "/" && pathname !== "/home/buyerView" && !pathname.startsWith("/home/buyerView/auction")) {
         return NextResponse.redirect(new URL("/", request.url));
     }
 

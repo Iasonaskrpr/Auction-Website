@@ -3,10 +3,18 @@
 import { useParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import { MapContainer, TileLayer, Marker, Popup } from "react-leaflet";
+import { getCurrentUserInfo } from "@/apiClient";
 import "leaflet/dist/leaflet.css";
 import L from "leaflet";
 
-import { getAuctionDetails, getAuctionBids, placeBid } from "@/apiClient";
+import {
+    getAuctionDetails,
+    getAuctionBids,
+    placeBid,
+    addBookmark,
+    removeBookmark,
+    getBookmarks,
+} from "@/apiClient";
 import { SellerAuction, Bid } from "@/components/types";
 
 // Fix Leaflet marker icon (default won't load in Next.js)
@@ -18,8 +26,49 @@ const markerIcon = new L.Icon({
 });
 
 export default function BuyerAuctionFunction() {
+
+    const [isGuest, setIsGuest] = useState(true);
+    useEffect(() => {
+        const checkUser = async () => {
+            try {
+                const userInfo = await getCurrentUserInfo();
+                setIsGuest(!userInfo);
+                if (userInfo) {
+                    const bookmarks = await getBookmarks();
+                    if (bookmarks.some((b: any) => b.auctionId === auctionId)) {
+                        setIsBookmarked(true);
+                    }
+                    else {
+                        setIsBookmarked(false);
+                    }
+                }
+            } catch (error) {
+                setIsGuest(true);
+            }
+        };
+        checkUser();
+    }, []);
+
+    /* Check if the user is a guest */
     const params = useParams();
     const auctionId = params.auctionId as string;
+    const [isBookmarked, setIsBookmarked] = useState(false);
+    const handleAddBookmark = async () => {
+        try {
+            await addBookmark(auctionId);
+            setIsBookmarked(true);
+        } catch (error) {
+            alert("Failed to add bookmark: " + error);
+        }
+    };
+    const handleRemoveBookmark = async () => {
+        try {
+            await removeBookmark(auctionId);
+            setIsBookmarked(false);
+        } catch (error) {
+            alert("Failed to remove bookmark: " + error);
+        }
+    };
 
     const [auctionDetails, setAuctionDetails] = useState<SellerAuction | null>(
         null
@@ -157,6 +206,27 @@ export default function BuyerAuctionFunction() {
                     >
                         {auctionDetails.name}
                     </h1>
+
+                    {/* Bookmark Button */}
+                    {isGuest ? null : (
+                        <div className="absolute right-0">
+                            {isBookmarked ? (
+                                <button
+                                    className="bg-[#7c1616ff] text-white px-4 py-2 rounded-lg font-semibold cursor-pointer"
+                                    onClick={handleRemoveBookmark}
+                                >
+                                    Remove Bookmark
+                                </button>
+                            ) : (
+                                <button
+                                    className="bg-[#2c9d4d] text-white px-4 py-2 rounded-lg font-semibold cursor-pointer"
+                                    onClick={handleAddBookmark}
+                                >
+                                    Add Bookmark
+                                </button>
+                            )}
+                        </div>
+                    )}
                 </div>
 
                 <hr className="border-[#88985b] mb-6" />
@@ -266,31 +336,44 @@ export default function BuyerAuctionFunction() {
                 )}
 
                 {/* Bid Form - only if Ongoing */}
-                {status === "Ongoing" && (
-                    <div className="mb-6">
-                        <h2 className="text-lg font-semibold mb-2">
-                            Place a Bid
-                        </h2>
-                        <div className="flex gap-3 items-center">
-                            <input
-                                type="number"
-                                className="border p-2 rounded w-40"
-                                placeholder="Enter bid"
-                                value={bidAmount}
-                                onChange={(e) => setBidAmount(e.target.value)}
-                                min={Number(auctionDetails.currently ?? 0) + 1}
-                                step="0.01"
-                            />
-                            <button
-                                onClick={handleBidSubmit}
-                                disabled={loading}
-                                className="bg-[#333030] hover:bg-[#443030] text-white px-4 py-2 rounded-lg shadow disabled:opacity-50 cursor-pointer font-semibold"
-                            >
-                                {loading ? "Submitting..." : "Submit Bid"}
-                            </button>
+                {status === "Ongoing" &&
+                    (isGuest ? (
+                        <div className="mb-6 p-4 bg-yellow-100 border border-yellow-400 text-yellow-700 rounded">
+                            <p>
+                                You are viewing this auction as a guest. Please
+                                log in or register to place bids.
+                            </p>
                         </div>
-                    </div>
-                )}
+                    ) : (
+                        <div className="mb-6">
+                            <h2 className="text-lg font-semibold mb-2">
+                                Place a Bid
+                            </h2>
+                            <div className="flex gap-3 items-center">
+                                <input
+                                    type="number"
+                                    className="border p-2 rounded w-40"
+                                    placeholder="Enter bid"
+                                    value={bidAmount}
+                                    onChange={(e) =>
+                                        setBidAmount(e.target.value)
+                                    }
+                                    min={
+                                        Number(auctionDetails.currently ?? 0) +
+                                        1
+                                    }
+                                    step="0.01"
+                                />
+                                <button
+                                    onClick={handleBidSubmit}
+                                    disabled={loading}
+                                    className="bg-[#333030] hover:bg-[#443030] text-white px-4 py-2 rounded-lg shadow disabled:opacity-50 cursor-pointer font-semibold"
+                                >
+                                    {loading ? "Submitting..." : "Submit Bid"}
+                                </button>
+                            </div>
+                        </div>
+                    ))}
 
                 {/* Bids List */}
                 <div>

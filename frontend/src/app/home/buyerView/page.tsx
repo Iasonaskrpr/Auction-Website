@@ -1,22 +1,34 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { logout, getCurrentUserInfo, searchAuctions } from "@/apiClient";
+import { logout, getCurrentUserInfo, searchAuctions, getBookmarks } from "@/apiClient";
 import { useRouter } from "next/navigation";
-import {
-    MapContainer,
-    TileLayer,
-    Marker,
-    Circle,
-    useMapEvents,
-} from "react-leaflet";
-import type { LatLngExpression } from "leaflet";
-import "leaflet/dist/leaflet.css";
+import dynamic from "next/dynamic";
+
+const MapClient = dynamic(() => import("@/components/MapClient"), {
+    ssr: false,
+});
 
 export default function BuyerView() {
+    const [isGuest, setIsGuest] = useState<boolean>(true);
     const [username, setUsername] = useState<string | null>(null);
     const [searchResults, setSearchResults] = useState<any[]>([]);
     const [loading, setLoading] = useState(false);
+    const [bookmarkedIds, setBookmarkedIds] = useState<string[]>([]);
+
+    useEffect(() => {
+        if (!isGuest) {
+            (async () => {
+                try {
+                    const bookmarks = await getBookmarks();
+                    const bookmarkedIds = bookmarks.map((b: any) => b.auctionId);
+                    setBookmarkedIds(bookmarkedIds);
+                } catch (err) {
+                    console.error("Failed to fetch bookmarks:", err);
+                }
+            })();
+        }
+    }, [isGuest]);
 
     const [formData, setFormData] = useState({
         q: "",
@@ -40,20 +52,27 @@ export default function BuyerView() {
         tanDark: "#b3b37e",
         tanLight: "#d8ceae",
         offWhite: "#f0f0e4",
+        bookmarkHighlight: "#ffe4b5", // lighter color for bookmarked items
     };
 
-    /* Fetch current user */
     useEffect(() => {
         (async () => {
-            const userInfo = await getCurrentUserInfo();
-            if (userInfo.info.username) {
+            try {
+                const userInfo = await getCurrentUserInfo();
                 setUsername(userInfo.info.username);
+                setIsGuest(false);
+            } catch (error) {
+                setUsername("Guest");
+                setIsGuest(true);
             }
         })();
     }, []);
 
-    /* Logout Handler */
     const handleLogout = async () => {
+        if (isGuest) {
+            router.push("/");
+            return;
+        }
         await logout();
         router.push("/");
     };
@@ -78,7 +97,8 @@ export default function BuyerView() {
         if (
             formData.q.trim() === "" &&
             formData.category === "" &&
-            (!formData.useLocation || (formData.lat === null && formData.lon === null)) &&
+            (!formData.useLocation ||
+                (formData.lat === null && formData.lon === null)) &&
             formData.priceMin.trim() === "" &&
             formData.priceMax.trim() === ""
         ) {
@@ -87,7 +107,6 @@ export default function BuyerView() {
         }
         try {
             setLoading(true);
-            console.log(formData.useLocation, formData.lat !== null, formData.lon !== null);
             const results = await searchAuctions({
                 q: formData.q || undefined,
                 category: formData.category || undefined,
@@ -110,7 +129,6 @@ export default function BuyerView() {
                     ? parseFloat(formData.priceMax)
                     : undefined,
             });
-            console.log(results);
             setSearchResults(results);
         } catch (err) {
             console.error("Failed to search auctions:", err);
@@ -120,32 +138,17 @@ export default function BuyerView() {
         }
     };
 
-    // Component for handling map clicks
-    function LocationSelector() {
-        useMapEvents({
-            click(e) {
-                if (formData.useLocation) {
-                    setFormData((prev) => ({
-                        ...prev,
-                        lat: e.latlng.lat,
-                        lon: e.latlng.lng,
-                    }));
-                }
-            },
+    // Sort results: bookmarked first
+    const sortedResults = [...searchResults]
+        .filter((a) => a.auctionerId !== username)
+        .sort((a, b) => {
+            const aBookmarked = bookmarkedIds.includes(a.itemID) ? 1 : 0;
+            const bBookmarked = bookmarkedIds.includes(b.itemID) ? 1 : 0;
+            return bBookmarked - aBookmarked;
         });
-        return null;
-    }
-
-    const position: LatLngExpression =
-        formData.lat !== null && formData.lon !== null
-            ? [formData.lat, formData.lon]
-            : [37.9838, 23.7275]; // Default: Athens
 
     return (
-        <div
-            className="min-h-screen p-8"
-            style={{ backgroundColor: colors.offWhite }}
-        >
+        <div className="min-h-screen p-8" style={{ backgroundColor: colors.offWhite }}>
             {/* Top Bar */}
             <div className="flex flex-col sm:flex-row justify-between items-center mb-8 gap-4 sm:gap-0">
                 <div className="text-[#333030] text-2xl font-bold hidden sm:block">
@@ -153,34 +156,38 @@ export default function BuyerView() {
                 </div>
 
                 <div className="flex flex-wrap gap-2 sm:gap-4">
-                    <div
-                        className="px-4 py-2 rounded-lg shadow font-semibold cursor-pointer"
-                        style={{ backgroundColor: colors.tanDark }}
-                        onClick={() => alert("Open Messages")}
-                    >
-                        Messages
-                    </div>
+                    {isGuest ? null : (
+                        <div className="flex flex-wrap gap-2 sm:gap-4">
+                            <div
+                                className="px-4 py-2 rounded-lg shadow font-semibold cursor-pointer"
+                                style={{ backgroundColor: colors.tanDark }}
+                                onClick={() => router.push("/home/buyerView/messages")}
+                            >
+                                Messages
+                            </div>
+
+                            <button
+                                className="px-4 py-2 rounded-lg font-semibold cursor-pointer"
+                                style={{
+                                    backgroundColor: colors.oliveLight,
+                                    color: colors.offWhite,
+                                }}
+                                onClick={() => router.push("/home/sellerView")}
+                            >
+                                Seller View
+                            </button>
+                        </div>
+                    )}
 
                     <button
-                        className="px-4 py-2 rounded-lg font-semibold"
-                        style={{
-                            backgroundColor: colors.oliveLight,
-                            color: colors.offWhite,
-                        }}
-                        onClick={() => router.push("/home/sellerView")}
-                    >
-                        Seller View
-                    </button>
-
-                    <button
-                        className="px-4 py-2 rounded-lg font-semibold"
+                        className="px-4 py-2 rounded-lg font-semibold cursor-pointer"
                         style={{
                             backgroundColor: colors.blueGray,
                             color: colors.offWhite,
                         }}
                         onClick={handleLogout}
                     >
-                        Logout
+                        {isGuest ? "Exit" : "Logout"}
                     </button>
                 </div>
             </div>
@@ -220,16 +227,14 @@ export default function BuyerView() {
                             <input
                                 type="range"
                                 min="1"
-                                max="50"
+                                max="100"
                                 step="1"
                                 name="radiusKm"
                                 value={formData.radiusKm || 5}
                                 onChange={handleInputChange}
                                 disabled={!formData.useLocation}
                             />
-                            <span className="text-white">
-                                {formData.radiusKm || 5} km
-                            </span>
+                            <span className="text-white">{formData.radiusKm || 5} km</span>
                             <label className="text-white flex items-center gap-1">
                                 <input
                                     type="checkbox"
@@ -283,63 +288,44 @@ export default function BuyerView() {
                     >
                         {loading ? (
                             <p className="text-center">Loading...</p>
-                        ) : searchResults.filter(
-                              (a) => a.auctionerId !== username
-                          ).length === 0 ? (
+                        ) : sortedResults.length === 0 ? (
                             <p className="text-center">No results yet</p>
                         ) : (
-                            searchResults
-                                .filter((a) => a.auctionerId !== username)
-                                .map((auction) => (
+                            sortedResults.map((auction) => {
+                                const isBookmarked = bookmarkedIds.includes(auction.itemID);
+                                console.log(`Auction ${auction.itemID} bookmarked: ${isBookmarked}`);
+                                return (
                                     <div
                                         key={auction.itemID}
-                                        className="mb-4 p-4 rounded-lg shadow bg-white hover:shadow-lg cursor-pointer"
+                                        className="mb-4 p-4 rounded-lg shadow hover:shadow-lg cursor-pointer"
+                                        style={{
+                                            backgroundColor: isBookmarked
+                                                ? colors.bookmarkHighlight
+                                                : "white",
+                                        }}
                                         onClick={() =>
                                             router.push(
                                                 `buyerView/auction/${auction.itemID}`
                                             )
                                         }
                                     >
-                                        <h3 className="font-bold text-lg mb-1">
-                                            {auction.name}
-                                        </h3>
-                                        <p className="text-sm text-gray-700">
-                                            {auction.description}
-                                        </p>
+                                        <h3 className="font-bold text-lg mb-1">{auction.name}</h3>
+                                        <p className="text-sm text-gray-700">{auction.description}</p>
                                     </div>
-                                ))
+                                );
+                            })
                         )}
                     </div>
                 </div>
 
                 {/* Right side → Map */}
-                <div className="rounded-xl shadow-md overflow-hidden h-[60vh]">
-                    <MapContainer
-                        center={position}
-                        zoom={formData.lat !== null ? 13 : 5}
-                        scrollWheelZoom={true}
-                        className="h-full w-full"
-                    >
-                        <TileLayer
-                            attribution='&copy; <a href="https://www.openstreetmap.org/">OSM</a>'
-                            url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
-                        />
-                        <LocationSelector />
-                        {formData.lat !== null && formData.lon !== null && formData.useLocation && (
-                            <>
-                                <Marker position={position} />
-                                <Circle
-                                    center={position}
-                                    radius={(formData.radiusKm || 5) * 1000}
-                                    pathOptions={{
-                                        color: "#667f59",
-                                        fillColor: "#88985b",
-                                        fillOpacity: 0.3,
-                                    }}
-                                />
-                            </>
-                        )}
-                    </MapContainer>
+                <div className="flex flex-col gap-4">
+                    <div className="rounded-xl shadow-md overflow-hidden h-[60vh]">
+                        <MapClient formData={formData} setFormData={setFormData} />
+                    </div>
+                    <div className="text-sm text-gray-600 bg-white p-2 rounded-lg shadow">
+                        Recommendations
+                    </div>
                 </div>
             </div>
         </div>

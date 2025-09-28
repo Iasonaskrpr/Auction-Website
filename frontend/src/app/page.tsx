@@ -28,6 +28,10 @@ export default function Page() {
         buttonCursor: "cursor-pointer",
     };
 
+    const handleGuest = () => {
+        router.push("/home/buyerView");
+    };
+
     const handleSignIn = async (e: React.FormEvent<HTMLFormElement>) => {
         e.preventDefault();
         setErrorMessage("");
@@ -57,8 +61,6 @@ export default function Page() {
             }
 
             router.push("/home");
-
-
         } catch (error) {
             setErrorMessage("Failed to sign in: " + error);
         }
@@ -176,13 +178,13 @@ export default function Page() {
                             </button>
                         </form>
 
-                            <a
-                                href="/forgot-password"
-                                className={`mt-4 ${theme.guestText} block text-center`}
-                            >
-                                Forgot Password?
-                            </a>
-                            
+                        <a
+                            href="/forgot-password"
+                            className={`mt-4 ${theme.guestText} block text-center`}
+                        >
+                            Forgot Password?
+                        </a>
+
                         {errorMessage && (
                             <p className="text-red-600 mt-2 text-sm sm:text-base">
                                 {errorMessage}
@@ -278,6 +280,16 @@ export default function Page() {
                         )}
                     </form>
                 )}
+                {/* Button for guests */}
+                <button
+                    type="button"
+                    onClick={handleGuest}
+                    className={`mt-4 ${theme.guestText} block text-center bg-transparent border-none p-0 cursor-pointer`}
+                    tabIndex={0}
+                    aria-label="Continue as Guest"
+                >
+                    Continue as Guest
+                </button>
             </div>
 
             {/* Right panel (only visible on large screens) */}

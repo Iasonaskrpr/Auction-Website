@@ -59,6 +59,11 @@ export async function getCurrentUserInfo() {
 export async function getCurrentUserAuctions() {
     return fetchWithAuth("/me/myAuctions");
 }
+/* Recommendations */
+export async function getRecommendations() {
+    return fetchWithAuth("/me/recommendations");
+}
+
 
 /* --------------------------------- AUTH API CALLS ---------------------------------*/
 
@@ -156,7 +161,7 @@ export async function downloadXML() {
         throw new Error("Failed to fetch XML");
     }
 
-    return res.text(); // 👈 return raw XML string
+    return res.text();  
 }
 
 /* --------------------------------- AUCTION API CALLS ---------------------------------*/
@@ -264,3 +269,77 @@ export async function placeBid(auctionId: string, amount: number) {
         body: JSON.stringify({ amount: amount }),
     });
 }
+
+/* Bookmarks */
+export async function getBookmarks() {
+    return fetchWithAuth("/auction/bookmarks");
+}
+
+export async function addBookmark(auctionId: string) {
+    return fetchWithAuth(`/auction/bookmark/${auctionId}`, {
+        method: "POST",
+    });
+}
+
+export async function removeBookmark(auctionId: string) {
+    return fetchWithAuth(`/auction/bookmark/${auctionId}`, {
+        method: "DELETE",
+    });
+}
+
+/* --------------------------------- USER API CALLS ---------------------------------*/
+
+export async function getUser(username: string) {
+    return fetchWithAuth(`/user/${username}`);
+}
+
+export async function getUserAuctions(username: string) {
+    return fetchWithAuth(`/user/auctions/${username}`);
+}
+
+export async function getUserSellerRating(username: string) {
+    return fetchWithAuth(`/user/ratings/seller/${username}`);
+}
+
+export async function getUserBuyerRating(username: string) {
+    return fetchWithAuth(`/user/ratings/buyer/${username}`);
+}
+
+/* --------------------------------- RATINGS API CALLS ---------------------------------*/
+
+export async function giveSellerRating(score: number, desc: string, rateeId: string) {
+    return fetchWithAuth(`/rating/GiveSellerRating/`, {
+        method: "POST",
+        body: JSON.stringify({ score: score, desc: desc, rateeId: rateeId }),
+    });
+}
+
+export async function giveBuyerRating(desc: string, score: number, rateeId: string) {
+    return fetchWithAuth(`/rating/GiveBuyerRating/`, {
+        method: "POST",
+        body: JSON.stringify({ score: score, desc: desc, rateeId: rateeId }),
+    });
+}
+
+/* --------------------------------- MESSAGE API CALLS ---------------------------------*/
+
+export async function sendMessage(title: string, body: string, receiverId: string) {
+    return fetchWithAuth(`/messages/SendMessage/`, {
+        method: "POST",
+        body: JSON.stringify({title: title, body: body, receiverId: receiverId}),
+    });
+}
+
+export async function getIncomingMessages() {
+    return fetchWithAuth(`/messages/getIncoming/`);
+}
+
+export async function getMessage(messageId: string) {
+    return fetchWithAuth(`/messages/getMessage/${messageId}`);
+}
+
+export async function getOutgoingMessages() {
+    return fetchWithAuth(`/messages/getOutgoing/`);
+}
+
+

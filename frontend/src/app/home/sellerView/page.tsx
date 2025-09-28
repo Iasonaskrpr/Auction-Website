@@ -97,7 +97,7 @@ export default function SellerView() {
                     <div
                         className="flex items-center gap-2 cursor-pointer px-4 py-2 rounded-lg shadow font-semibold"
                         style={{ backgroundColor: colors.tanDark }}
-                        onClick={() => alert("Open Messages")}
+                        onClick={() => router.push("/home/sellerView/messages")}
                     >
                         Messages
                     </div>
