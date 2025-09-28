@@ -47,7 +47,7 @@ export class SeedService {
       });
 
       if (!existing) {
-        const hashedPassword = await argon2.hash('111111'); // FOR TEST ONLY!!!
+        const hashedPassword = await argon2.hash('AuctionWebsite123'); 
 
         // Create User
         await this.prisma.user.create({
@@ -91,7 +91,7 @@ export class SeedService {
     for (const item of items) {
       const auctionerUsername = item.Seller[0].$.UserID;
       const auctionerRating = parseInt(item.Seller[0].$.Rating || '0');
-      const hashedPassword = await argon2.hash('111111'); 
+      const hashedPassword = await argon2.hash('AuctionWebsite123'); 
       // Create Auctioner if not exists
       const firstName = faker.person.firstName();
       const lastName = faker.person.lastName();
@@ -170,7 +170,7 @@ export class SeedService {
           const bidderUsername = bid.Bidder[0].$.UserID;
           const firstName = faker.person.firstName()
           const lastName = faker.person.lastName()
-          const hashedPassword = await argon2.hash('111111'); 
+          const hashedPassword = await argon2.hash('AuctionWebsite123'); 
           await this.prisma.user.upsert({
             where: { username: bidderUsername },
             update: {},
