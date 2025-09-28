@@ -1,3 +1,5 @@
+
+
 const API_URL = "https://localhost:3333/api";
 
 /**
@@ -24,8 +26,11 @@ export async function fetchWithAuth(
         });
 
         if (!refreshRes.ok) {
-            // Refresh failed → redirect or handle unauthenticated
-            throw new Error("User is not authenticated");
+                // Refresh failed → remove cookies server-side
+                await fetch("https://localhost:3333/api/auth/removeCookies", {
+                method: "POST",
+                credentials: "include", // ensures cookies are sent
+            });
         }
 
         // Retry original request

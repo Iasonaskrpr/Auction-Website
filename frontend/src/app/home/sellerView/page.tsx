@@ -11,15 +11,28 @@ import BeforeStartAuctionCard from "@/components/BeforeStartAuction";
 import OngoingAuctionCard from "@/components/OngoingAuction";
 import FinishedAuctionCard from "@/components/EndedAuction";
 import { Auction } from "@/components/types";
+import { Toaster, toast } from "react-hot-toast";
 
 export default function SellerView() {
     const [username, setUsername] = useState<string | null>(null);
 
     useEffect(() => {
         (async () => {
-            const userInfo = await getCurrentUserInfo();
-            if (userInfo.info.username) {
-                setUsername(userInfo.info.username);
+            try{
+                const userInfo = await getCurrentUserInfo();
+                if (userInfo.info.username) { 
+                    setUsername(userInfo.info.username);
+                }
+                else{
+                    setUsername("Guest");
+                }
+            }
+            catch(error){
+                toast.error("⚠️ Warning: You must sign in first!", {
+                    duration: 4000,
+                    });
+                router.push("/") 
+                setUsername("Guest");
             }
         })();
     }, []);
@@ -85,6 +98,7 @@ export default function SellerView() {
             className="min-h-screen p-8"
             style={{ backgroundColor: colors.offWhite }}
         >
+            <Toaster position="top-center" reverseOrder={false} />
             {/* Top Bar */}
             <div className="flex flex-col sm:flex-row justify-between items-center mb-8 gap-4 sm:gap-0">
                 {/* Optional greeting for larger screens only */}

@@ -1,6 +1,8 @@
+from zoneinfo import ZoneInfo
 import numpy as np
 import psycopg2 as ps
 import math
+from datetime import datetime
 
 # Interest decays slowly after each tracking event, totally decays after ~200 events
 def decay(n, beta=0.02):
@@ -104,20 +106,45 @@ for username, trackCount in Users:
         R[i][j] += 0.05 * decay(n)
 
     # --- BUYER RATINGS (given by this user) — do NOT decay
-    cursor.execute('SELECT "auctionId", "score" FROM "BuyerRating" WHERE "raterId" = %s;', (username,))
-    for auctionId, score in cursor.fetchall():
-        j = auction_mapping[auctionId]
+    cursor.execute('''
+        SELECT a."auctionerId", a."itemID", b."score"
+        FROM "Auction" a
+        LEFT JOIN "BuyerRating" b
+        ON b."raterId" = %s AND b."rateeId" = a."auctionerId"
+        WHERE a."winnerId" = %s;
+    ''', (username, username))
+    for auctionerId, itemId, score in cursor.fetchall():
+        if score is None:
+            score = 3  # default score if no rating exists
         score_f = float(score)
+        j = auction_mapping[itemId]
         R[i][j] += 0.5 * (score_f / 5.0)
 
 # Factorize
 V, F, rmse = SGD(R, 20, 1e-5)
 print(f"RMSE after SGD: {rmse}")
 
+now = datetime.now(ZoneInfo("Europe/Athens"))
+
+# Get indices of active auctions
+cursor.execute('''
+    SELECT "itemID"
+    FROM "Auction"
+    WHERE "startedAt" <= %s AND ("endsAt" IS NULL OR "endsAt" > %s)
+''', (now, now))
+
+active_auction_ids = set(row[0] for row in cursor.fetchall())
+active_indices = [i for i, item_id in rev_auction_mapping.items() if item_id in active_auction_ids]
+
 # Average top-10 for new users
 V_average = np.mean(V, axis=0)
 R_average = V_average @ F
-top10_indices = np.argsort(R_average)[::-1][:10]
+
+# Keep only active auctions
+R_average_filtered = np.zeros_like(R_average)
+R_average_filtered[active_indices] = R_average[active_indices]
+
+top10_indices = np.argsort(R_average_filtered)[::-1][:10]
 Average_top10_ids = [rev_auction_mapping[i] for i in top10_indices]
 
 cursor.execute('''
@@ -128,20 +155,25 @@ cursor.execute('''
 ''', (Average_top10_ids,))
 conn.commit()
 
-# Per-user top-10 recommendations (store as SQL array)
+# Per-user top-10 recommendations (active auctions only)
 for username, trackCount in Users:
     i = user_mapping[username]
     if trackCount < 5:
         user_top10_list = Average_top10_ids
     else:
         Ratings = V[i, :] @ F
-        sorted_idx = np.argsort(Ratings)[::-1]
+
+        # Filter only active auctions
+        Ratings_filtered = np.zeros_like(Ratings)
+        Ratings_filtered[active_indices] = Ratings[active_indices]
+
+        sorted_idx = np.argsort(Ratings_filtered)[::-1]
         top10_raw = []
         z = 0
         while len(top10_raw) < 10 and z < len(sorted_idx):
             idx = sorted_idx[z]
             # only recommend items the user hasn't interacted with
-            if R[i, idx] == 0:
+            if R[i, idx] == 0 and idx in active_indices:
                 top10_raw.append(rev_auction_mapping[idx])
             z += 1
         user_top10_list = top10_raw

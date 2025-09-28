@@ -144,7 +144,7 @@ export default function MessagesPage() {
                 style={{ backgroundColor: colors.deepPurple }}
             >
                 <button
-                    onClick={() => router.push("/home/buyerView/")}
+                    onClick={() => router.push("/home/sellerView/")}
                     className="w-full mb-4 p-2 rounded-lg font-medium text-center cursor-pointer font-semibold"
                     style={{
                         backgroundColor: colors.oliveLight,

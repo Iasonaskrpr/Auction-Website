@@ -4,6 +4,7 @@ import * as argon2 from 'argon2';
 import * as fs from 'fs';
 import { parseStringPromise } from 'xml2js';
 import path from 'path';
+import { faker } from '@faker-js/faker';
 
 @Injectable()
 export class SeedService {
@@ -82,19 +83,22 @@ export class SeedService {
     const xmlData = fs.readFileSync(xmlPath, 'utf-8');
     const result = await parseStringPromise(xmlData);
     const items = result.Items.Item;
-
+    let counter = 0
     for (const item of items) {
       const auctionerUsername = item.Seller[0].$.UserID;
       const auctionerRating = parseInt(item.Seller[0].$.Rating || '0');
-
+      const hashedPassword = await argon2.hash('111111'); 
       // Create Auctioner if not exists
+      const firstName = faker.person.firstName();
+      const lastName = faker.person.lastName();
+
       await this.prisma.user.upsert({
         where: { username: auctionerUsername },
         update: {},
         create: {
           username: auctionerUsername,
-          email: `${auctionerUsername}@placeholder.com`,
-          hash: 'placeholderHash',
+          email: faker.internet.email(),
+          hash: hashedPassword,
           ratingAsSeller: auctionerRating,
         },
       });
@@ -102,9 +106,8 @@ export class SeedService {
             where: { username: auctionerUsername },
             update: {},
             create: {
-                firstName: 'User',
-                lastName: 'temp',
-                middleName: 'Site',
+                firstName,
+                lastName,
                 phone: '+306969696969',
                 afm: '123456789',
                 address: '123 Main Street',
@@ -117,29 +120,39 @@ export class SeedService {
                 },
             },
           })
-
-
+      let createdAt: Date;
+      let startedAt: Date;
+      let endsAt: Date;
+      if(counter <= 100){
+        const now = new Date();
+        createdAt = new Date(now.getTime() - 10 * 60 * 60 * 1000);    // 10 hours ago
+        startedAt = new Date(now.getTime());                         // now
+        endsAt    = new Date(now.getTime() + 10 * 24 * 60 * 60 * 1000); // 10 days later
+      }
+      else{
+        createdAt =  new Date(item.Started[0]);
+        startedAt =  new Date(item.Started[0]);
+        endsAt =  new Date(item.Ends[0]);
+      }
       const auction = await this.prisma.auction.create({ data: 
         {
-
             name: item.Name[0],
-            createdAt: new Date(item.Started[0]),
-            updatedAt: new Date(item.Started[0]),
-            startedAt: new Date(item.Started[0]),
-            endsAt: new Date(item.Ends[0]),
+            createdAt,
+            startedAt,
+            endsAt,
             currently: parseFloat(item.Currently[0].replace('$', '')) || 0,
             firstBid: parseFloat(item.First_Bid[0].replace('$', '')) || 0,
             numberOfBids: parseInt(item.Number_of_Bids[0] || '0'),
             description: item.Description[0],
             auctionerId: auctionerUsername,
-            buyPrice: 0,
+            buyPrice: parseFloat(item.First_Bid[0].replace('$', '')) + 10,
             lat: item.Location?.[0]?.$?.Latitude
             ? parseFloat(item.Location[0].$.Latitude)
             : 0,
             lon: item.Location?.[0]?.$?.Longitude
             ? parseFloat(item.Location[0].$.Longitude)
             : 0,
-            category: 'COLLECTIBLES',
+            category: 'OTHER',
         }
       });
 
@@ -147,23 +160,24 @@ export class SeedService {
       if (item.Bids && item.Bids[0] && item.Bids[0].Bid) {
         for (const bid of item.Bids[0].Bid) {
           const bidderUsername = bid.Bidder[0].$.UserID;
-
+          const firstName = faker.person.firstName()
+          const lastName = faker.person.lastName()
+          const hashedPassword = await argon2.hash('111111'); 
           await this.prisma.user.upsert({
             where: { username: bidderUsername },
             update: {},
             create: {
               username: bidderUsername,
-              email: `${bidderUsername}@placeholder.com`,
-              hash: 'placeholderHash',
+              email: faker.internet.email(),
+              hash: hashedPassword,
             },
           });
           await this.prisma.userInfo.upsert({
             where: { username: bidderUsername },
             update: {},
             create: {
-                firstName: 'User',
-                lastName: 'temp',
-                middleName: 'Site',
+                firstName,
+                lastName,
                 phone: '+306969696969',
                 afm: '123456789',
                 address: '123 Main Street',
@@ -176,18 +190,27 @@ export class SeedService {
                 },
             },
           })
+          let time: Date;
+          if(counter <= 100){
+            const now = new Date();
+            time = new Date(now.getTime());
+          }
+          else{
+            time = new Date(bid.Time[0])
+          }
           await this.prisma.bid.create({
             data: {
               userID: bidderUsername,
               auctionId: auction.itemID,
               amount: parseFloat(bid.Amount[0].replace('$', '')),
-              time: new Date(bid.Time[0]),
+              time,
               rating: 0,
               trackId: 0,
             },
           });
         }
       }
+      counter+=1;
     }
 
     this.logger.log('Seeding finished. ✅');

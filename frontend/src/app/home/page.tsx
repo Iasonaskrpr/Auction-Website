@@ -10,9 +10,17 @@ export default function Home() {
 
     useEffect(() => {
         (async () => {
-            const userInfo = await getCurrentUserInfo();
-            if (userInfo.info.username) {
-                setUsername(userInfo.info.username);
+            try{
+                const userInfo = await getCurrentUserInfo();
+                if (userInfo.info.username) { 
+                    setUsername(userInfo.info.username);
+                }
+                else{
+                    setUsername("Guest");
+                }
+            }
+            catch(error){
+                    setUsername("Guest");
             }
         })();
     }, []);

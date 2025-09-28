@@ -87,7 +87,13 @@ export class AuthController {
         await this.authService.logout(user);
         return {message:"Logged out succesfully"}
     }
-
+    @Public()
+    @Post('removeCookies')
+    removeCookies(@Res({ passthrough: true }) res: Response){
+        res.clearCookie('refresh_token');
+        res.clearCookie('access_token');
+        return {message:"Cleared cookies"}
+    }
     /* Refresh access token */
     @Public()
     @UseGuards(RtGuard)

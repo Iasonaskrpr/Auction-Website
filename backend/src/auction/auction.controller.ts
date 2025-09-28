@@ -72,7 +72,6 @@ export class AuctionController {
         @Param('auctionId') auctionId: string,
         @TrackedUser() trackedUser?: string,
     ) {
-        console.log('Tracked user in get auction: ', trackedUser);
         return await this.auctionService.getAuction(auctionId, trackedUser);
     }
 

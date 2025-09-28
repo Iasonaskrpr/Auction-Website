@@ -114,6 +114,7 @@ model BuyerRating {
 
   ratee     User     @relation("UserBuyerRatings", fields: [rateeId], references: [username])
   rater     User     @relation("BuyerGivenRatings", fields: [raterId], references: [username])
+
 }
 
 model UserInfo {

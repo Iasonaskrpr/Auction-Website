@@ -186,6 +186,15 @@ export default function BuyerView() {
                         <div className="flex flex-wrap gap-2 sm:gap-4">
                             <div
                                 className="px-4 py-2 rounded-lg shadow font-semibold cursor-pointer"
+                                style={{ backgroundColor: colors.deepPurple}}
+                                onClick={() =>
+                                    router.push("/home/buyerView/bookmarks")
+                                }
+                            >
+                                Bookmarks
+                            </div>
+                            <div
+                                className="px-4 py-2 rounded-lg shadow font-semibold cursor-pointer"
                                 style={{ backgroundColor: colors.tanDark }}
                                 onClick={() =>
                                     router.push("/home/buyerView/messages")

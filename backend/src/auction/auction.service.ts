@@ -418,12 +418,14 @@ export class AuctionService {
             // Buy Now Logic
             // -------------------------------
             const buyPrice = Number(auction.buyPrice);
+            //Error here
             if (dto.amount >= buyPrice) {
                 const updated = await tx.auction.updateMany({
                     where: {
                         itemID: auctionId,
                         endsAt: { gt: now },
-                        currently: { lt: buyPrice },
+                        winnerId: null,
+                        buyPrice:{lte: dto.amount}
                     },
                     data: {
                         numberOfBids: { increment: 1 },
@@ -432,7 +434,6 @@ export class AuctionService {
                         endsAt: now,
                     },
                 });
-
                 if (updated.count === 0)
                     throw new BadRequestException('Buy now price already met');
 

@@ -66,9 +66,6 @@ export class auctionScheduler {
                 itemID,
             },
         });
-        console.log(`Auction ${itemID} ended.`);
-        console.log(auction);
-        console.log(auction?.highestBidder);
         if (auction && auction.highestBidder) {
             await this.prisma.auction.update({
                 where: {

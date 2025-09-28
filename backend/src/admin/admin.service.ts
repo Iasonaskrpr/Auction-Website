@@ -260,8 +260,6 @@ export class AdminService {
             },
         });
 
-        console.log(auctions);
-
         return this.jsonToXml(auctions);
     }
 
