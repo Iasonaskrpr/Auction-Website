@@ -5,12 +5,16 @@ import * as fs from 'fs';
 import { parseStringPromise } from 'xml2js';
 import path from 'path';
 import { faker } from '@faker-js/faker';
+import { auctionScheduler } from 'src/auction/scheduler';
 
 @Injectable()
 export class SeedService {
   private readonly logger = new Logger(SeedService.name);
 
-  constructor(private prisma: PrismaService) {}
+  constructor(
+          private prisma: PrismaService,
+          private scheduler: auctionScheduler,
+      ) {}
 
   /** Clears all data from the database */
   async clearDatabase() {
@@ -123,11 +127,12 @@ export class SeedService {
       let createdAt: Date;
       let startedAt: Date;
       let endsAt: Date;
+      const now = new Date();
       if(counter <= 100){
-        const now = new Date();
         createdAt = new Date(now.getTime() - 10 * 60 * 60 * 1000);    // 10 hours ago
         startedAt = new Date(now.getTime());                         // now
         endsAt    = new Date(now.getTime() + 10 * 24 * 60 * 60 * 1000); // 10 days later
+        this
       }
       else{
         createdAt =  new Date(item.Started[0]);
@@ -155,6 +160,9 @@ export class SeedService {
             category: 'OTHER',
         }
       });
+      if(counter <= 100){
+        this.scheduler.setEvent(auction.itemID,endsAt);
+      }
 
       // Handle Bids
       if (item.Bids && item.Bids[0] && item.Bids[0].Bid) {
