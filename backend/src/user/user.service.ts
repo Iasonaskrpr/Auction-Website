@@ -29,7 +29,6 @@ export class UserService {
         }
         return user;
     }
-    //Maybe add bids as well???
     async getUserAuctions(userId: string) {
         const auctions = await this.prisma.auction.findMany({
             where: {

@@ -7,10 +7,10 @@ export class startAuctionDto {
   itemId: string;
 
   @IsOptional()
-  @IsString() // <-- changed from Date
+  @IsString() 
   startTime?: string; // local time string
 
   @IsNotEmpty()
-  @IsString() // <-- changed from Date
+  @IsString() 
   endTime: string; // local time string
 }
