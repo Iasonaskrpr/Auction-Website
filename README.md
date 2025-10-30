@@ -1,7 +1,7 @@
 # Auction website project
 
-- **Kalafatsis Kyriakos sdi2200058**  
-- **Karaprodromidhs Iasonas sdi2200064**  
+- **Kalafatsis Kyriakos**  
+- **Karaprodromidhs Iasonas**  
 
 The documentation of the project exists separately in the backend and frontend folders:  
 
